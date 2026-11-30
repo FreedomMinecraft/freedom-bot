@@ -2,8 +2,9 @@ package ru.freedomminecraft.bot.config;
 
 import java.util.Map;
 import java.util.Optional;
+import ru.freedomminecraft.bot.api.ApiConfig;
 
-public record BotConfig(String token, Optional<DatabaseConfig> database, Optional<Long> newsChannelId) {
+public record BotConfig(String token, Optional<DatabaseConfig> database, Optional<Long> newsChannelId, Optional<ApiConfig> api) {
 
     public static final String TOKEN_VARIABLE = "BOT_TOKEN";
     public static final String NEWS_CHANNEL_VARIABLE = "NEWS_CHANNEL_ID";
@@ -14,7 +15,7 @@ public record BotConfig(String token, Optional<DatabaseConfig> database, Optiona
             throw new IllegalStateException("Не задан токен бота: установите переменную окружения " + TOKEN_VARIABLE);
         }
         return new BotConfig(token.strip(), DatabaseConfig.fromEnvironment(environment),
-            readNewsChannelId(environment));
+            readNewsChannelId(environment), ApiConfig.fromEnvironment(environment));
     }
 
     private static Optional<Long> readNewsChannelId(Map<String, String> environment){
@@ -32,6 +33,7 @@ public record BotConfig(String token, Optional<DatabaseConfig> database, Optiona
 
     @Override
     public String toString() {
-        return "BotConfig[token=***, database=" + database + ", newsChannelId=" + newsChannelId + "]";
+        return "BotConfig[token=***, database=" + database + ", newsChannelId=" + newsChannelId
+            + ", api=" + api + "]";
     }
 }

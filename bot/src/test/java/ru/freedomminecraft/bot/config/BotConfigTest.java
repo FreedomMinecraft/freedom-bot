@@ -120,4 +120,21 @@ public class BotConfigTest {
             "BOT_TOKEN", "123:abc",
             "NEWS_CHANNEL_ID", "@freedom_news")));
     }
+
+    @Test
+    void readsApiSettingsFromEnvironment() {
+        BotConfig config = BotConfig.fromEnvironment(Map.of(
+            "BOT_TOKEN", "123:abc",
+            "API_KEY", "secret",
+            "API_PORT", "9000"));
+
+        assertEquals(9000, config.api().orElseThrow().port());
+    }
+
+    @Test
+    void apiIsOffWhenKeyIsMissing() {
+        BotConfig config = BotConfig.fromEnvironment(Map.of("BOT_TOKEN", "123:abc"));
+
+        assertTrue(config.api().isEmpty());
+    }
 }
