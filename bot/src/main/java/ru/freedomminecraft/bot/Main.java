@@ -8,6 +8,7 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Optional;
 import java.util.concurrent.Executors;
+import java.io.IOException;
 
 import org.telegram.telegrambots.client.okhttp.OkHttpTelegramClient;
 import org.telegram.telegrambots.longpolling.TelegramBotsLongPollingApplication;
@@ -37,9 +38,14 @@ import ru.freedomminecraft.bot.news.NewsChannel;
 import ru.freedomminecraft.bot.callback.CallbackDispatcher;
 import ru.freedomminecraft.bot.broadcast.NewsBroadcaster;
 import ru.freedomminecraft.bot.broadcast.Throttle;
+import ru.freedomminecraft.bot.api.ApiConfig;
+import ru.freedomminecraft.bot.api.ApiKeyCheck;
+import ru.freedomminecraft.bot.api.ApiServer;
+import ru.freedomminecraft.bot.api.RateLimiter;
 
 public class Main {
     private static final Logger log = LoggerFactory.getLogger(Main.class);
+    private static final int API_REQUESTS_PER_MINUTE = 120;
 
     public static void main(String[] args) throws TelegramApiException, SQLException {
         BotConfig config = BotConfig.fromEnvironment(System.getenv());
@@ -71,6 +77,7 @@ public class Main {
         TelegramBotsLongPollingApplication application = new TelegramBotsLongPollingApplication();
         application.registerBot(config.token(), new TelegramBot(client, dispatcher, callbacks, news));
 
+        startApi(config);
         log.info("Бот запущен.");
     }
 
@@ -100,5 +107,22 @@ public class Main {
             Executors.newSingleThreadExecutor()));
         log.info("Бот слушает канал новостей: {}", channelId);
         return Optional.of(channel);
+    }
+
+    private static void startApi(BotConfig config) {
+        if (config.api().isEmpty()) {
+            log.warn("API_KEY не задан: HTTP API бота выключен.");
+            return;
+        }
+        ApiConfig api = config.api().get();
+        try {
+            ApiServer server = new ApiServer(api.port(), new ApiKeyCheck(api.key()),
+                RateLimiter.perMinute(API_REQUESTS_PER_MINUTE));
+            server.start();
+            Runtime.getRuntime().addShutdownHook(new Thread(server::stop));
+            log.info("HTTP API слушает порт {}", api.port());
+        } catch (IOException e) {
+            log.error("Не удалось запустить HTTP API на порту {}", api.port(), e);
+        }
     }
 }
