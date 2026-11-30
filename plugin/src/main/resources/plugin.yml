@@ -5,3 +5,8 @@ api-version: '26.3'
 description: Связь сервера FREEDOM с Telegram-ботом
 authors: [Yukk10, iwannasleepfor1000years]
 website: https://freedom-minecraft.ru
+permissions:
+  freedombot.ping:
+    description: Проверка связи с Telegram-ботом (/botping)
+    default: op
+
