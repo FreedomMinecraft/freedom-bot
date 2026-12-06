@@ -20,7 +20,7 @@ public class CancelCommand implements Command, CallbackHandler{
         this.dialogs = dialogs;
     }
 
-    public static InlineButton button() {
+    public static InlineButton cancelButton() {
         return new InlineButton("Отмена", PREFIX + SEPARATOR + "dialog");
     }
 

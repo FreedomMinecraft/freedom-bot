@@ -64,6 +64,6 @@ class CancelCommandTest {
 
     @Test
     void buttonLeadsToThisHandler() {
-        assertTrue(CancelCommand.button().callbackData().startsWith(cancel.prefix() + CallbackHandler.SEPARATOR));
+        assertTrue(CancelCommand.cancelButton().callbackData().startsWith(cancel.prefix() + CallbackHandler.SEPARATOR));
     }
 }
