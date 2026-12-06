@@ -31,6 +31,10 @@ public enum Emoji {
         return id;
     }
 
+    public String plain() {
+        return fallback;
+    }
+
     public String html() {
         return "<tg-emoji emoji-id=\"" + id + "\">" + fallback + "</tg-emoji>";
     }

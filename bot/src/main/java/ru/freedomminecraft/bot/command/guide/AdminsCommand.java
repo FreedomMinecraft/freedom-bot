@@ -1,6 +1,7 @@
 package ru.freedomminecraft.bot.command.guide;
 
 import java.util.List;
+import java.util.Optional;
 import ru.freedomminecraft.bot.format.Emoji;
 import ru.freedomminecraft.bot.format.Html;
 import ru.freedomminecraft.bot.serverinfo.Link;
@@ -44,5 +45,10 @@ public class AdminsCommand extends StaffCommand {
                 .append("\n");
         }
         return text.toString();
+    }
+
+    @Override
+    public Optional<String> button() {
+        return Optional.of(Emoji.CROWN.plain() + " Администрация");
     }
 }
