@@ -14,6 +14,11 @@ public class EmojiTest {
     }
 
     @Test
+    void plainIsEmojiWithoutMarkup() {
+        assertEquals("👋", Emoji.WAVE.plain());
+    }
+
+    @Test
     void everyIdIsNumber() {
         for (Emoji emoji : Emoji.values()) {
             assertTrue(emoji.id().matches("\\d+"), "Неверный id у " + emoji);

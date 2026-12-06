@@ -1,5 +1,7 @@
 package ru.freedomminecraft.bot.command.basic;
 
+import java.util.Optional;
+
 import ru.freedomminecraft.bot.command.Command;
 import ru.freedomminecraft.bot.command.CommandContext;
 import ru.freedomminecraft.bot.command.CommandGroup;
@@ -34,5 +36,10 @@ public class AboutCommand implements Command {
             + Emoji.GAMEPAD.html() + " • Версия: 1.21.10\n"
             + Emoji.GLOBE.html() + " • Сайт: " + Html.link("freedom-minecraft.ru", "https://freedom-minecraft.ru/") + "\n\n"
             + Emoji.BOOK.html() + " Все команды — /help");
+    }
+
+    @Override
+    public Optional<String> button() {
+        return Optional.of(Emoji.ROBOT.plain() + " О боте");
     }
 }

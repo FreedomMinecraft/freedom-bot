@@ -4,11 +4,14 @@ import org.junit.jupiter.api.Test;
 import ru.freedomminecraft.bot.command.CommandRegistry;
 import ru.freedomminecraft.bot.command.TestContext;
 
+import ru.freedomminecraft.bot.menu.MainMenu;
+import ru.freedomminecraft.bot.reply.Reply;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class StartCommandTest {
-    private final StartCommand start = new StartCommand();
+    private final StartCommand start = new StartCommand(new MainMenu(new CommandRegistry()));
 
     @Test
     void nameIsStart(){
@@ -45,5 +48,18 @@ public class StartCommandTest {
         String helpAnswer = registry.find("help").get().execute(TestContext.of("")).text();
 
         assertTrue(helpAnswer.contains("/start — Начать работу с ботом"));
+    }
+
+
+    @Test
+    void showsMainMenuButtons(){
+        CommandRegistry registry = new CommandRegistry();
+        StartCommand startWithMenu = new StartCommand(new MainMenu(registry));
+        registry.register(startWithMenu);
+        registry.register(new AboutCommand());
+
+        Reply reply = startWithMenu.execute(TestContext.of(""));
+
+        assertEquals("menu:about", reply.keyboard().orElseThrow().rows().get(0).get(0).callbackData());
     }
 }
