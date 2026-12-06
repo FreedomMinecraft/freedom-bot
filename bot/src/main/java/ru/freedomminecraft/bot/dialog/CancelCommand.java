@@ -1,0 +1,60 @@
+package ru.freedomminecraft.bot.dialog;
+
+import ru.freedomminecraft.bot.callback.CallbackContext;
+import ru.freedomminecraft.bot.callback.CallbackHandler;
+import ru.freedomminecraft.bot.callback.CallbackResult;
+import ru.freedomminecraft.bot.command.Command;
+import ru.freedomminecraft.bot.command.CommandContext;
+import ru.freedomminecraft.bot.command.CommandGroup;
+import ru.freedomminecraft.bot.reply.InlineButton;
+import ru.freedomminecraft.bot.reply.Reply;
+
+public class CancelCommand implements Command, CallbackHandler{
+    static final String PREFIX = "cancel";
+    static final String CANCELLED = "Действие отменено.";
+    static final String NOTHING_TO_CANCEL = "Сейчас нечего отменять.";
+
+    private final DialogSessions dialogs;
+
+    public CancelCommand(DialogSessions dialogs) {
+        this.dialogs = dialogs;
+    }
+
+    public static InlineButton cancelButton() {
+        return new InlineButton("Отмена", PREFIX + SEPARATOR + "dialog");
+    }
+
+    @Override
+    public String name() {
+        return "cancel";
+    }
+
+    @Override
+    public String description() {
+        return "Отменить текущее действие";
+    }
+
+    @Override
+    public CommandGroup group() {
+        return CommandGroup.BASIC;
+    }
+
+    @Override
+    public Reply execute(CommandContext context) {
+        return Reply.of(cancel(context.userId()));
+    }
+
+    @Override
+    public String prefix() {
+        return PREFIX;
+    }
+
+    @Override
+    public CallbackResult handle(CallbackContext context) {
+        return CallbackResult.update(Reply.of(cancel(context.userId())));
+    }
+
+    private String cancel(long userId) {
+        return dialogs.cancel(userId) ? CANCELLED : NOTHING_TO_CANCEL;
+    }
+}

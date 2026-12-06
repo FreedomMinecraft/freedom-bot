@@ -24,6 +24,8 @@ import ru.freedomminecraft.bot.command.guide.MediaCommand;
 import ru.freedomminecraft.bot.command.news.SubscribeCommand;
 import ru.freedomminecraft.bot.config.BotConfig;
 import ru.freedomminecraft.bot.config.DatabaseConfig;
+import ru.freedomminecraft.bot.dialog.CancelCommand;
+import ru.freedomminecraft.bot.dialog.DialogSessions;
 import ru.freedomminecraft.bot.menu.MainMenu;
 import ru.freedomminecraft.bot.serverinfo.ServerInfo;
 import ru.freedomminecraft.bot.serverinfo.ServerInfoSource;
@@ -56,6 +58,8 @@ public class Main {
         log.info("Данные о сервере: {}", source);
         ServerInfo info = source.load();
         SubscriptionMenu subscriptionMenu = new SubscriptionMenu(subscriptions);
+        DialogSessions dialogs = new DialogSessions();
+        CancelCommand cancel = new CancelCommand(dialogs);
 
         CommandRegistry registry = new CommandRegistry();
         MainMenu mainMenu = new MainMenu(registry);
@@ -64,6 +68,7 @@ public class Main {
         registry.register(new HelpCommand(registry));
         registry.register(new AboutCommand());
         registry.register(new SubscribeCommand(subscriptionMenu));
+        registry.register(cancel);
         registry.register(new AdminsCommand(info.admins(), info.support()));
         registry.register(new EventorsCommand(info.eventors()));
         registry.register(new MediaCommand(info.media()));
@@ -71,9 +76,10 @@ public class Main {
         registry.register(new PingCommand());
         registry.register(new AuthorCommand());
 
-        CommandDispatcher dispatcher = new CommandDispatcher(new CommandParser(), registry);
+        CommandDispatcher dispatcher = new CommandDispatcher(new CommandParser(), registry, dialogs);
         CallbackDispatcher callbacks = new CallbackDispatcher();
         callbacks.register(subscriptionMenu);
+        callbacks.register(cancel);
         TelegramClient client = new OkHttpTelegramClient(config.token());
         Optional<NewsChannel> news = openNewsChannel(config, subscriptions, client);
 

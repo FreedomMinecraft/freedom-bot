@@ -3,6 +3,8 @@ package ru.freedomminecraft.bot.command;
 import ru.freedomminecraft.bot.format.Html;
 import ru.freedomminecraft.bot.format.Emoji;
 import ru.freedomminecraft.bot.reply.Reply;
+import ru.freedomminecraft.bot.dialog.Dialog;
+import ru.freedomminecraft.bot.dialog.DialogSessions;
 
 import java.util.Optional;
 import org.slf4j.Logger;
@@ -13,16 +15,18 @@ public class CommandDispatcher {
 
     private final CommandParser parser;
     private final CommandRegistry registry;
+    private final DialogSessions dialogs;
 
-    public CommandDispatcher (CommandParser parser, CommandRegistry registry) {
+    public CommandDispatcher (CommandParser parser, CommandRegistry registry, DialogSessions dialogs) {
         this.parser = parser;
         this.registry = registry;
+        this.dialogs = dialogs;
     }
 
     public Optional<Reply> dispatch(long chatId, long userId, String text) {
         Optional<ParsedCommand> parsed = parser.parse(text);
         if (parsed.isEmpty()) {
-            return Optional.empty();
+            return answerDialog(chatId, userId, text);
         }
 
         ParsedCommand parsedCommand = parsed.get();
@@ -39,6 +43,19 @@ public class CommandDispatcher {
         } catch (RuntimeException e){
             log.error("Ошибка при выполнении команды /{}", parsedCommand.name(), e);
             return Optional.of(Reply.of(Emoji.TOOLS.html() + " Не получилось выполнить /" + Html.escape(parsedCommand.name()) + ". Попробуйте чуть позже."));
+        }
+    }
+
+    private Optional<Reply> answerDialog(long chatId, long userId, String text) {
+        Optional<Dialog> step = dialogs.current(userId);
+        if (step.isEmpty()) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(step.get().onText(new CommandContext(chatId, userId, text)));
+        } catch (RuntimeException e) {
+            log.error("Ошибка в диалоге пользователя {}", userId, e);
+            return Optional.of(Reply.of(Emoji.TOOLS.html() + " Не получилось. Попробуйте ещё раз или отмените: /cancel"));
         }
     }
 }
