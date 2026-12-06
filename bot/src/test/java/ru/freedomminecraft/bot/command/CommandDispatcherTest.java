@@ -6,6 +6,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import ru.freedomminecraft.bot.command.basic.PingCommand;
 import ru.freedomminecraft.bot.reply.Reply;
+import ru.freedomminecraft.bot.dialog.DialogSessions;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -13,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 
 public class CommandDispatcherTest {
     private CommandDispatcher dispatcher;
+    private DialogSessions dialogs;
 
     private static class EchoCommand implements Command {
         @Override
@@ -72,7 +74,8 @@ public class CommandDispatcherTest {
         registry.register(new EchoCommand());
         registry.register(new BrokenCommand());
         registry.register(new WhoAmICommand());
-        dispatcher = new CommandDispatcher(new CommandParser(), registry);
+        dialogs = new DialogSessions();
+        dispatcher = new CommandDispatcher(new CommandParser(), registry, dialogs);
     }
 
     @Test
@@ -126,5 +129,31 @@ public class CommandDispatcherTest {
     void worksAfterBrokenCommand(){
         dispatcher.dispatch(TestContext.CHAT_ID, TestContext.USER_ID, "/broken");
         assertEquals(Optional.of(Reply.of("pong")), dispatcher.dispatch(TestContext.CHAT_ID, TestContext.USER_ID, "/ping"));
+    }
+
+    @Test
+    void plainTextGoesToDialogStep() {
+        dialogs.moveTo(TestContext.USER_ID, context -> Reply.of("шаг: " + context.argument()));
+
+        assertEquals(Optional.of(Reply.of("шаг: привет")), dispatcher.dispatch(TestContext.CHAT_ID, TestContext.USER_ID, "привет"));
+    }
+
+    @Test
+    void commandsWorkDuringDialog() {
+        dialogs.moveTo(TestContext.USER_ID, context -> Reply.of("шаг"));
+
+        assertEquals(Optional.of(Reply.of("pong")), dispatcher.dispatch(TestContext.CHAT_ID, TestContext.USER_ID, "/ping"));
+        assertTrue(dialogs.current(TestContext.USER_ID).isPresent());
+    }
+
+    @Test
+    void brokenDialogStepRepliesWithError() {
+        dialogs.moveTo(TestContext.USER_ID, context -> {
+            throw new IllegalStateException("шаг сломался");
+        });
+
+        String answer = dispatcher.dispatch(TestContext.CHAT_ID, TestContext.USER_ID, "привет").orElseThrow().text();
+
+        assertTrue(answer.contains("/cancel"));
     }
 }

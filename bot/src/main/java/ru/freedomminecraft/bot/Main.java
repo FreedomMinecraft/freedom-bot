@@ -73,7 +73,7 @@ public class Main {
         registry.register(new PingCommand());
         registry.register(new AuthorCommand());
 
-        CommandDispatcher dispatcher = new CommandDispatcher(new CommandParser(), registry);
+        CommandDispatcher dispatcher = new CommandDispatcher(new CommandParser(), registry, dialogs);
         CallbackDispatcher callbacks = new CallbackDispatcher();
         callbacks.register(subscriptionMenu);
         callbacks.register(cancel);
