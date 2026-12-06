@@ -1,6 +1,7 @@
 package ru.freedomminecraft.bot.command.guide;
 
 import java.util.List;
+import java.util.Optional;
 
 import ru.freedomminecraft.bot.command.Command;
 import ru.freedomminecraft.bot.command.CommandContext;
@@ -46,5 +47,10 @@ public class ChatsCommand implements Command {
                 .append("\n");
         }
         return Reply.of(text.toString().strip());
+    }
+
+    @Override
+    public Optional<String> button() {
+        return Optional.of(Emoji.SPEECH.plain() + " Чаты");
     }
 }

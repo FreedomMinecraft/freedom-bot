@@ -24,6 +24,7 @@ import ru.freedomminecraft.bot.command.guide.MediaCommand;
 import ru.freedomminecraft.bot.command.news.SubscribeCommand;
 import ru.freedomminecraft.bot.config.BotConfig;
 import ru.freedomminecraft.bot.config.DatabaseConfig;
+import ru.freedomminecraft.bot.menu.MainMenu;
 import ru.freedomminecraft.bot.serverinfo.ServerInfo;
 import ru.freedomminecraft.bot.serverinfo.ServerInfoSource;
 import ru.freedomminecraft.bot.serverinfo.ServerInfoSources;
@@ -57,7 +58,9 @@ public class Main {
         SubscriptionMenu subscriptionMenu = new SubscriptionMenu(subscriptions);
 
         CommandRegistry registry = new CommandRegistry();
-        registry.register(new StartCommand());
+        MainMenu mainMenu = new MainMenu(registry);
+        registry.register(new StartCommand(mainMenu));
+        registry.register(new MenuCommand(mainMenu));
         registry.register(new HelpCommand(registry));
         registry.register(new AboutCommand());
         registry.register(new SubscribeCommand(subscriptionMenu));

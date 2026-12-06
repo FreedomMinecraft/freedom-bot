@@ -1,6 +1,7 @@
 package ru.freedomminecraft.bot.command.guide;
 
 import java.util.List;
+import java.util.Optional;
 import ru.freedomminecraft.bot.format.Emoji;
 import ru.freedomminecraft.bot.format.Html;
 import ru.freedomminecraft.bot.serverinfo.StaffGroup;
@@ -24,5 +25,10 @@ public class EventorsCommand extends StaffCommand {
     protected String header() {
         return Html.title(Emoji.PARTY, "ИВЕНТОРЫ FREEDOM") + "\n\n"
             + "Придумывают и проводят ивенты сервера.";
+    }
+
+    @Override
+    public Optional<String> button() {
+        return Optional.of(Emoji.PARTY.plain() + " Ивенторы");
     }
 }
