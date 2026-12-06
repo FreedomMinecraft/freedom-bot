@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import ru.freedomminecraft.bot.command.CommandGroup;
 import ru.freedomminecraft.bot.command.CommandRegistry;
 import ru.freedomminecraft.bot.command.TestContext;
+import ru.freedomminecraft.bot.menu.MainMenu;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -100,7 +101,7 @@ public class HelpCommandTest {
     @Test
     void groupsGoInFixedOrderNotInRegistrationOrder() {
         registry.register(new PingCommand());
-        registry.register(new StartCommand());
+        registry.register(new StartCommand(new MainMenu(registry)));
 
         String answer = help.execute(TestContext.of("")).text();
 
