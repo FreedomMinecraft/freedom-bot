@@ -10,8 +10,7 @@ import ru.freedomminecraft.bot.callback.CallbackResult;
 import ru.freedomminecraft.bot.command.Command;
 import ru.freedomminecraft.bot.command.CommandContext;
 import ru.freedomminecraft.bot.command.CommandRegistry;
-import ru.freedomminecraft.bot.format.Emoji;
-import ru.freedomminecraft.bot.format.Html;
+import ru.freedomminecraft.bot.command.MenuSection;
 import ru.freedomminecraft.bot.reply.InlineButton;
 import ru.freedomminecraft.bot.reply.InlineKeyboard;
 import ru.freedomminecraft.bot.reply.Reply;
@@ -19,7 +18,8 @@ import ru.freedomminecraft.bot.reply.Reply;
 
 public class MainMenu implements CallbackHandler{
     public static final String PREFIX = "menu";
-    static final String TITLE = Html.title(Emoji.COMPASS, "ГЛАВНОЕ МЕНЮ");
+    static final String SECTION = "section.";
+    static final String BACK = "⬅️ Назад";
     static final String OUTDATED = "Кнопка устарела. Откройте /menu еще раз.";
 
     private final CommandRegistry registry;
@@ -34,25 +34,73 @@ public class MainMenu implements CallbackHandler{
     }
 
     public Reply build() {
+        return screen(MenuSection.MAIN);
+    }
+
+    Reply screen(MenuSection section){
         List<List<InlineButton>> rows = new ArrayList<>();
-        for (Command command : registry.all()) {
-            if (command.button().isPresent()) {
-                rows.add(List.of(new InlineButton(command.button().get(), callbackData(command.name()))));
+        if (section == MenuSection.MAIN){
+            for (MenuSection inner : MenuSection.values()){
+                if (inner != MenuSection.MAIN && !commandsIn(inner).isEmpty()){
+                    rows.add(List.of(new InlineButton(inner.button(), sectionData(inner))));
+                }
             }
         }
-        if (rows.isEmpty()) {
-            return Reply.of(TITLE + "\n\nКнопок пока нет. Все команды — /help");
+        for (Command command : commandsIn(section)){
+            rows.add(List.of(new InlineButton(command.button().get(), callbackData(command.name()))));
         }
-        return Reply.withKeyboard(TITLE + "\n\nВыберите, что открыть:", new InlineKeyboard(rows));
+        if (section != MenuSection.MAIN){
+            rows.add(List.of(backTo(MenuSection.MAIN)));
+        }
+        if (rows.isEmpty()){
+            return Reply.of(section.title() + "\n\nКнопок пока нет. Все команды — /help");
+        }
+        return Reply.withKeyboard(section.title() + "\n\nВыберите, что открыть:", new InlineKeyboard(rows));
     }
 
     @Override
-    public CallbackResult handle(CallbackContext context){
-        Optional<Command> command = registry.find(context.payload());
-        if (command.isEmpty() || command.get().button().isEmpty()){
+    public CallbackResult handle(CallbackContext context) {
+        String payload = context.payload();
+        if (payload.startsWith(SECTION)) {
+            Optional<MenuSection> section = MenuSection.find(payload.substring(SECTION.length()));
+            if (section.isEmpty()) {
+                return CallbackResult.notice(OUTDATED);
+            }
+            return CallbackResult.update(screen(section.get()));
+        }
+        Optional<Command> command = registry.find(payload);
+        if (command.isEmpty() || command.get().button().isEmpty()) {
             return CallbackResult.notice(OUTDATED);
         }
         CommandContext commandContext = new CommandContext(context.chatId(), context.userId(), "");
-        return CallbackResult.update(command.get().execute(commandContext));
+        Reply answer = command.get().execute(commandContext);
+        return CallbackResult.update(withBack(answer, command.get().section()));
+    }
+
+    private List<Command> commandsIn(MenuSection section) {
+        List<Command> result = new ArrayList<>();
+        for (Command command : registry.all()) {
+            if (command.button().isPresent() && command.section() == section) {
+                result.add(command);
+            }
+        }
+        return result;
+    }
+
+    private String sectionData(MenuSection section) {
+        return callbackData(SECTION + section.name());
+    }
+
+    private InlineButton backTo(MenuSection section) {
+        return new InlineButton(BACK, sectionData(section));
+    }
+
+    private Reply withBack(Reply answer, MenuSection section) {
+        List<List<InlineButton>> rows = new ArrayList<>();
+        if (answer.keyboard().isPresent()) {
+            rows.addAll(answer.keyboard().get().rows());
+        }
+        rows.add(List.of(backTo(section)));
+        return Reply.withKeyboard(answer.text(), new InlineKeyboard(rows));
     }
 }
