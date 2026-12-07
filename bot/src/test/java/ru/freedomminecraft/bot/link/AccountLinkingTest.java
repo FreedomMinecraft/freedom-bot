@@ -42,7 +42,7 @@ class AccountLinkingTest {
         codes = new LinkCodes(new InMemoryLinkCodeRepository(), new LinkCodeGenerator(new Random(9)), clock);
         dialogs = new DialogSessions();
         sender = new RecordingSender();
-        linking = new AccountLinking(links, codes, dialogs, sender, clock);
+        linking = new AccountLinking(links, codes, dialogs, sender, clock, new AttemptLimiter(clock));
     }
 
     /** Данные кнопки из последнего отправленного вопроса (без "link:"): 0 — «Да», 1 — «Нет». */
@@ -179,5 +179,37 @@ class AccountLinkingTest {
         Reply reply = dialogs.current(ALICE).orElseThrow().onText(new CommandContext(ALICE, ALICE, "привет"));
 
         assertEquals(AccountLinking.question(STEVE, "Steve"), reply);
+    }
+
+    @Test
+    void codeInAnyCaseWorks() {
+        LinkCode code = codes.issue(ALICE).code();
+
+        assertEquals(LinkResult.CONFIRM_SENT, linking.request(" " + code.value().toLowerCase() + " ", STEVE, "Steve"));
+    }
+
+    @Test
+    void malformedCodeIsInvalid() {
+        assertEquals(LinkResult.INVALID_CODE, linking.request("O0O", STEVE, "Steve"));
+    }
+
+    @Test
+    void fiveWrongCodesBlockPlayer() {
+        LinkCode code = codes.issue(ALICE).code();
+        for (int i = 0; i < AttemptLimiter.MAX_FAILURES; i++) {
+            linking.request("AAAAAA", STEVE, "Steve");
+        }
+
+        assertEquals(LinkResult.TOO_MANY_ATTEMPTS, linking.request(code, STEVE, "Steve"));
+        assertTrue(sender.sent.isEmpty());
+    }
+
+    @Test
+    void blockDoesNotAffectOtherPlayers() {
+        for (int i = 0; i < AttemptLimiter.MAX_FAILURES; i++) {
+            linking.request("AAAAAA", STEVE, "Steve");
+        }
+
+        assertEquals(LinkResult.CONFIRM_SENT, linking.request(codes.issue(ALICE).code(), ALEX, "Alex"));
     }
 }

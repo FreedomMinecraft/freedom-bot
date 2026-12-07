@@ -55,6 +55,9 @@ import ru.freedomminecraft.bot.link.LinkCodeRepository;
 import ru.freedomminecraft.bot.link.LinkCodes;
 import ru.freedomminecraft.bot.link.LinkCommand;
 import ru.freedomminecraft.bot.link.LinkRepository;
+import ru.freedomminecraft.bot.link.AccountLinking;
+import ru.freedomminecraft.bot.link.AttemptLimiter;
+import ru.freedomminecraft.bot.telegram.TelegramMessageSender;
 
 public class Main {
     private static final Logger log = LoggerFactory.getLogger(Main.class);
@@ -66,7 +69,8 @@ public class Main {
         Optional<Connection> database = openDatabase(config);
         SubscriptionRepository subscriptions = openSubscriptions(database);
         LinkRepository links = openLinks(database);
-        LinkCodes codes = new LinkCodes(openLinkCodes(database), new LinkCodeGenerator(), Clock.systemUTC());
+        Clock clock = Clock.systemUTC();
+        LinkCodes codes = new LinkCodes(openLinkCodes(database), new LinkCodeGenerator(), clock);
 
         ServerInfoSource source = ServerInfoSources.fromEnvironment(System.getenv());
         log.info("Данные о сервере: {}", source);
@@ -92,16 +96,20 @@ public class Main {
         registry.register(new AuthorCommand());
 
         CommandDispatcher dispatcher = new CommandDispatcher(new CommandParser(), registry, dialogs);
+        TelegramClient client = new OkHttpTelegramClient(config.token());
+        AccountLinking linking = new AccountLinking(links, codes, dialogs,
+            new TelegramMessageSender(client), clock, new AttemptLimiter(clock));
+
         CallbackDispatcher callbacks = new CallbackDispatcher();
         callbacks.register(subscriptionMenu);
         callbacks.register(cancel);
-        TelegramClient client = new OkHttpTelegramClient(config.token());
+        callbacks.register(linking);
         Optional<NewsChannel> news = openNewsChannel(config, subscriptions, client);
 
         TelegramBotsLongPollingApplication application = new TelegramBotsLongPollingApplication();
         application.registerBot(config.token(), new TelegramBot(client, dispatcher, callbacks, news));
 
-        startApi(config);
+        startApi(config, linking);
         log.info("Бот запущен.");
     }
 
@@ -154,7 +162,7 @@ public class Main {
         return Optional.of(channel);
     }
 
-    private static void startApi(BotConfig config) {
+    private static void startApi(BotConfig config, AccountLinking linking) {
         if (config.api().isEmpty()) {
             log.warn("API_KEY не задан: HTTP API бота выключен.");
             return;
@@ -162,7 +170,7 @@ public class Main {
         ApiConfig api = config.api().get();
         try {
             ApiServer server = new ApiServer(api.port(), new ApiKeyCheck(api.key()),
-                RateLimiter.perMinute(API_REQUESTS_PER_MINUTE));
+                RateLimiter.perMinute(API_REQUESTS_PER_MINUTE), linking);
             server.start();
             Runtime.getRuntime().addShutdownHook(new Thread(server::stop));
             log.info("HTTP API слушает порт {}", api.port());

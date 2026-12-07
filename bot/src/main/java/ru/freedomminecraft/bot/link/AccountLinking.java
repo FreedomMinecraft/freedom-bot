@@ -22,7 +22,7 @@ import ru.freedomminecraft.common.api.LinkResult;
  * Вторая половина привязки: плагин прислал код, бот спрашивает владельца Telegram
  * «Привязать к нику X?» и по кнопке сохраняет привязку.
  */
-public class AccountLinking implements CallbackHandler {
+public class AccountLinking implements CallbackHandler, LinkRequestHandler {
     static final String PREFIX = "link";
     static final String YES = "yes";
     static final String NO = "no";
@@ -37,20 +37,27 @@ public class AccountLinking implements CallbackHandler {
     private final DialogSessions dialogs;
     private final MessageSender sender;
     private final Clock clock;
+    private final AttemptLimiter attempts;
 
     public AccountLinking(LinkRepository links, LinkCodes codes, DialogSessions dialogs,
-                          MessageSender sender, Clock clock) {
+                          MessageSender sender, Clock clock, AttemptLimiter attempts) {
         this.links = links;
         this.codes = codes;
         this.dialogs = dialogs;
         this.sender = sender;
         this.clock = clock;
+        this.attempts = attempts;
     }
 
-    /** Игрок ввёл код в игре — вызывает HTTP API по запросу плагина. */
-    public synchronized LinkResult request(LinkCode code, UUID playerId, String nick) {
-        Optional<PendingCode> pending = codes.findActive(code);
+    /** Игрок ввёл код в игре — вызывает HTTP API по запросу плагина. Код как ввёл игрок, любой регистр. */
+    @Override
+    public synchronized LinkResult request(String rawCode, UUID playerId, String nick) {
+        if (attempts.isBlocked(playerId)) {
+            return LinkResult.TOO_MANY_ATTEMPTS;
+        }
+        Optional<PendingCode> pending = parse(rawCode).flatMap(codes::findActive);
         if (pending.isEmpty()) {
+            attempts.recordFailure(playerId);
             return LinkResult.INVALID_CODE;
         }
         if (links.findByPlayer(playerId).isPresent()) {
@@ -63,6 +70,20 @@ public class AccountLinking implements CallbackHandler {
         dialogs.moveTo(userId, new WaitingForConfirmation(playerId, nick, deadline));
         sender.send(userId, question(playerId, nick));
         return LinkResult.CONFIRM_SENT;
+    }
+
+    /** То же для уже разобранного кода */
+    public LinkResult request(LinkCode code, UUID playerId, String nick) {
+        return request(code.value(), playerId, nick);
+    }
+
+    /** Код неправильного вида */
+    private static Optional<LinkCode> parse(String rawCode) {
+        try {
+            return Optional.of(LinkCode.parse(rawCode));
+        } catch (IllegalArgumentException e) {
+            return Optional.empty();
+        }
     }
 
     @Override
