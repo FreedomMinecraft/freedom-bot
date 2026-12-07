@@ -1,0 +1,119 @@
+package ru.freedomminecraft.bot.link;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import ru.freedomminecraft.bot.callback.CallbackContext;
+import ru.freedomminecraft.bot.callback.CallbackHandler;
+import ru.freedomminecraft.bot.callback.CallbackResult;
+import ru.freedomminecraft.bot.dialog.Dialog;
+import ru.freedomminecraft.bot.dialog.DialogSessions;
+import ru.freedomminecraft.bot.format.Html;
+import ru.freedomminecraft.bot.reply.InlineButton;
+import ru.freedomminecraft.bot.reply.InlineKeyboard;
+import ru.freedomminecraft.bot.reply.MessageSender;
+import ru.freedomminecraft.bot.reply.Reply;
+import ru.freedomminecraft.common.api.LinkResult;
+
+/**
+ * Вторая половина привязки: плагин прислал код, бот спрашивает владельца Telegram
+ * «Привязать к нику X?» и по кнопке сохраняет привязку.
+ */
+public class AccountLinking implements CallbackHandler {
+    static final String PREFIX = "link";
+    static final String YES = "yes";
+    static final String NO = "no";
+
+    static final String OUTDATED = "Кнопка устарела.";
+    static final String DECLINED = "Привязка отменена.";
+    static final String TIME_IS_OUT = "Время на подтверждение вышло. Начните заново: /link";
+    static final String TAKEN = "Этот игровой аккаунт уже привязан к другому Telegram.";
+
+    private final LinkRepository links;
+    private final LinkCodes codes;
+    private final DialogSessions dialogs;
+    private final MessageSender sender;
+    private final Clock clock;
+
+    public AccountLinking(LinkRepository links, LinkCodes codes, DialogSessions dialogs,
+                          MessageSender sender, Clock clock) {
+        this.links = links;
+        this.codes = codes;
+        this.dialogs = dialogs;
+        this.sender = sender;
+        this.clock = clock;
+    }
+
+    /** Игрок ввёл код в игре — вызывает HTTP API по запросу плагина. */
+    public synchronized LinkResult request(LinkCode code, UUID playerId, String nick) {
+        Optional<PendingCode> pending = codes.findActive(code);
+        if (pending.isEmpty()) {
+            return LinkResult.INVALID_CODE;
+        }
+        if (links.findByPlayer(playerId).isPresent()) {
+            return LinkResult.ALREADY_LINKED;
+        }
+
+        long userId = pending.get().userId();
+        codes.discard(userId); // код одноразовый
+        Instant deadline = clock.instant().plus(LinkCodes.LIFETIME);
+        dialogs.moveTo(userId, new WaitingForConfirmation(playerId, nick, deadline));
+        sender.send(userId, question(playerId, nick));
+        return LinkResult.CONFIRM_SENT;
+    }
+
+    @Override
+    public String prefix() {
+        return PREFIX;
+    }
+
+    /** Нажата «Да, это я» или «Нет». Данные кнопки: {@code yes:<uuid>} или {@code no:<uuid>}. */
+    @Override
+    public synchronized CallbackResult handle(CallbackContext context) {
+        long userId = context.userId();
+        String[] parts = context.payload().split(SEPARATOR, 2);
+        Optional<Dialog> step = dialogs.current(userId);
+
+        if (parts.length != 2
+            || !(step.orElse(null) instanceof WaitingForConfirmation waiting)
+            || !waiting.playerId().toString().equals(parts[1])) {
+            return CallbackResult.notice(OUTDATED);
+        }
+
+        String answer = parts[0];
+        if (answer.equals(NO)) {
+            dialogs.finish(userId);
+            return CallbackResult.update(Reply.of(DECLINED));
+        }
+        if (!answer.equals(YES)) {
+            return CallbackResult.notice(OUTDATED);
+        }
+
+        dialogs.finish(userId);
+        Instant now = clock.instant();
+        if (!now.isBefore(waiting.deadline())) {
+            return CallbackResult.update(Reply.of(TIME_IS_OUT));
+        }
+        try {
+            links.save(new AccountLink(userId, waiting.playerId(), waiting.nick(), now));
+        } catch (IllegalStateException e) {
+            return CallbackResult.update(Reply.of(TAKEN));
+        }
+        return CallbackResult.update(Reply.of(linked(waiting.nick())));
+    }
+
+    static Reply question(UUID playerId, String nick) {
+        InlineButton yes = new InlineButton("Да, это я", PREFIX + SEPARATOR + YES + SEPARATOR + playerId);
+        InlineButton no = new InlineButton("Нет", PREFIX + SEPARATOR + NO + SEPARATOR + playerId);
+        String text = "Привязать Telegram к игровому аккаунту " + Html.bold(nick) + "?\n\n"
+            + "Если код вводили не вы — нажмите «Нет».";
+        return Reply.withKeyboard(text, new InlineKeyboard(List.of(List.of(yes, no))));
+    }
+
+    static String linked(String nick) {
+        return "Аккаунт " + Html.bold(nick) + " привязан.";
+    }
+}
