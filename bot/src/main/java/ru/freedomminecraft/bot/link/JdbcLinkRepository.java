@@ -56,7 +56,7 @@ public class JdbcLinkRepository implements LinkRepository{
     }
 
     @Override
-    public Optional<AccountLink> findByUser(long userId) {
+    public synchronized Optional<AccountLink> findByUser(long userId) {
         String sql = "SELECT * FROM account_links WHERE user_id = ?";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, userId);
@@ -67,7 +67,7 @@ public class JdbcLinkRepository implements LinkRepository{
     }
 
     @Override
-    public Optional<AccountLink> findByPlayer(UUID playerId) {
+    public synchronized Optional<AccountLink> findByPlayer(UUID playerId) {
         String sql = "SELECT * FROM account_links WHERE player_id = ?";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, playerId.toString());
@@ -78,7 +78,7 @@ public class JdbcLinkRepository implements LinkRepository{
     }
 
     @Override
-    public boolean unlink(long userId) {
+    public synchronized boolean unlink(long userId) {
         String sql = "DELETE FROM account_links WHERE user_id = ?";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, userId);
