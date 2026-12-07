@@ -11,6 +11,10 @@ public class InMemoryLinkCodeRepository implements LinkCodeRepository{
     @Override
     public synchronized void save(PendingCode pending) {
         deleteByUser(pending.userId());
+        PendingCode sameCode = byCode.get(pending.code());
+        if (sameCode != null) {
+            deleteByUser(sameCode.userId());
+        }
         byCode.put(pending.code(), pending);
         byUser.put(pending.userId(), pending);
     }

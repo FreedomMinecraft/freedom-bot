@@ -69,4 +69,14 @@ public abstract class LinkCodeRepositoryContractTest {
     void deleteWithoutCodeReturnsFalse() {
         assertFalse(repository.deleteByUser(ALICE));
     }
+
+    @Test
+    void sameCodeForAnotherUserReplacesOldRecord() {
+        repository.save(new PendingCode(FIRST, ALICE, EXPIRES));
+        repository.save(new PendingCode(FIRST, BOB, EXPIRES));
+
+        assertEquals(BOB, repository.findByCode(FIRST).orElseThrow().userId());
+        assertFalse(repository.deleteByUser(ALICE));
+        assertTrue(repository.findByCode(FIRST).isPresent());
+    }
 }
