@@ -79,6 +79,7 @@ public class Main {
         CommandDispatcher dispatcher = new CommandDispatcher(new CommandParser(), registry, dialogs);
         CallbackDispatcher callbacks = new CallbackDispatcher();
         callbacks.register(subscriptionMenu);
+        callbacks.register(mainMenu);
         callbacks.register(cancel);
         TelegramClient client = new OkHttpTelegramClient(config.token());
         Optional<NewsChannel> news = openNewsChannel(config, subscriptions, client);
