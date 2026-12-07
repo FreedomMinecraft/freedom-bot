@@ -6,6 +6,7 @@ import java.util.Optional;
 import ru.freedomminecraft.bot.command.Command;
 import ru.freedomminecraft.bot.command.CommandContext;
 import ru.freedomminecraft.bot.command.CommandGroup;
+import ru.freedomminecraft.bot.command.MenuSection;
 import ru.freedomminecraft.bot.format.Emoji;
 import ru.freedomminecraft.bot.format.Html;
 import ru.freedomminecraft.bot.serverinfo.Chat;
@@ -31,6 +32,11 @@ public class ChatsCommand implements Command {
     @Override
     public CommandGroup group() {
         return CommandGroup.GUIDE;
+    }
+
+    @Override
+    public MenuSection section(){
+        return MenuSection.GUIDE;
     }
 
     @Override

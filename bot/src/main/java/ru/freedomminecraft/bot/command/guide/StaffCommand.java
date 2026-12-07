@@ -6,6 +6,7 @@ import java.util.StringJoiner;
 import ru.freedomminecraft.bot.command.Command;
 import ru.freedomminecraft.bot.command.CommandContext;
 import ru.freedomminecraft.bot.command.CommandGroup;
+import ru.freedomminecraft.bot.command.MenuSection;
 import ru.freedomminecraft.bot.format.Html;
 import ru.freedomminecraft.bot.serverinfo.Link;
 import ru.freedomminecraft.bot.serverinfo.StaffGroup;
@@ -35,6 +36,11 @@ public abstract class StaffCommand implements Command {
     @Override
     public CommandGroup group() {
         return CommandGroup.GUIDE;
+    }
+
+    @Override
+    public MenuSection section(){
+        return MenuSection.GUIDE;
     }
 
     @Override
