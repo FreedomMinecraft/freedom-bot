@@ -13,9 +13,14 @@ import ru.freedomminecraft.bot.callback.CallbackResult;
 import ru.freedomminecraft.bot.command.Command;
 import ru.freedomminecraft.bot.command.CommandContext;
 import ru.freedomminecraft.bot.command.CommandRegistry;
+import ru.freedomminecraft.bot.command.MenuSection;
 import ru.freedomminecraft.bot.command.basic.PingCommand;
+import ru.freedomminecraft.bot.command.news.SubscribeCommand;
+import ru.freedomminecraft.bot.news.NewsCategory;
 import ru.freedomminecraft.bot.reply.InlineButton;
 import ru.freedomminecraft.bot.reply.Reply;
+import ru.freedomminecraft.bot.subscription.InMemorySubscriptionRepository;
+import ru.freedomminecraft.bot.subscription.SubscriptionMenu;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -31,6 +36,10 @@ public class MainMenuTest {
     }
 
     private static Command commandWithButton(String name, String label) {
+        return commandWithButton(name, label, MenuSection.MAIN);
+    }
+
+    private static Command commandWithButton(String name, String label, MenuSection section) {
         return new Command() {
             @Override
             public String name() {
@@ -51,6 +60,11 @@ public class MainMenuTest {
             public Optional<String> button() {
                 return Optional.of(label);
             }
+
+            @Override
+            public MenuSection section() {
+                return section;
+            }
         };
     }
 
@@ -64,6 +78,15 @@ public class MainMenuTest {
 
     private CallbackResult press(String payload){
         return menu.handle(new CallbackContext(100L, 200L, 300, payload));
+    }
+
+    private static List<List<InlineButton>> rowsOf(CallbackResult result) {
+        return result.update().orElseThrow().keyboard().orElseThrow().rows();
+    }
+
+    private static InlineButton lastButton(CallbackResult result) {
+        List<List<InlineButton>> rows = rowsOf(result);
+        return rows.get(rows.size() - 1).get(0);
     }
 
     @Test
@@ -158,5 +181,90 @@ public class MainMenuTest {
         CallbackResult result = callbacks.dispatch(100L, 200L, 300, data);
 
         assertEquals("fly для 200", result.update().orElseThrow().text());
+    }
+
+    @Test
+    void sectionCommandIsNotOnMainScreen() {
+        registry.register(commandWithButton("fly", "Полететь", MenuSection.GUIDE));
+
+        List<InlineButton> buttons = buttons();
+
+        assertEquals(1, buttons.size());
+        assertEquals(MenuSection.GUIDE.button(), buttons.get(0).text());
+        assertEquals("menu:section.GUIDE", buttons.get(0).callbackData());
+    }
+
+    @Test
+    void emptySectionIsHidden() {
+        registry.register(commandWithButton("fly", "Полететь"));
+
+        List<InlineButton> buttons = buttons();
+
+        assertEquals(1, buttons.size());
+        assertEquals("menu:fly", buttons.get(0).callbackData());
+    }
+
+    @Test
+    void sectionsGoBeforeMainCommands() {
+        registry.register(commandWithButton("fly", "Полететь"));
+        registry.register(commandWithButton("swim", "Поплыть", MenuSection.GUIDE));
+
+        List<InlineButton> buttons = buttons();
+
+        assertEquals("menu:section.GUIDE", buttons.get(0).callbackData());
+        assertEquals("menu:fly", buttons.get(1).callbackData());
+    }
+
+    @Test
+    void sectionScreenShowsItsCommandsAndBack() {
+        registry.register(commandWithButton("fly", "Полететь", MenuSection.GUIDE));
+
+        CallbackResult result = press("section.GUIDE");
+
+        List<List<InlineButton>> rows = rowsOf(result);
+        assertEquals(2, rows.size());
+        assertEquals("menu:fly", rows.get(0).get(0).callbackData());
+        assertEquals(MainMenu.BACK, rows.get(1).get(0).text());
+        assertEquals("menu:section.MAIN", rows.get(1).get(0).callbackData());
+        assertTrue(result.update().orElseThrow().text().contains("ПУТЕВОДИТЕЛЬ"));
+    }
+
+    @Test
+    void backToMainShowsMainMenu() {
+        registry.register(commandWithButton("fly", "Полететь", MenuSection.GUIDE));
+
+        CallbackResult result = press("section.MAIN");
+
+        assertEquals(menu.build(), result.update().orElseThrow());
+    }
+
+    @Test
+    void commandAnswerHasBackToItsSection() {
+        registry.register(commandWithButton("fly", "Полететь", MenuSection.GUIDE));
+
+        CallbackResult result = press("fly");
+
+        assertEquals(MainMenu.BACK, lastButton(result).text());
+        assertEquals("menu:section.GUIDE", lastButton(result).callbackData());
+    }
+
+    @Test
+    void commandKeyboardIsKeptAndBackIsAdded() {
+        SubscriptionMenu subscriptions = new SubscriptionMenu(new InMemorySubscriptionRepository());
+        registry.register(new SubscribeCommand(subscriptions));
+
+        CallbackResult result = press("subscribe");
+
+        List<List<InlineButton>> rows = rowsOf(result);
+        assertEquals(NewsCategory.values().length + 1, rows.size());
+        assertEquals("sub:IMPORTANT", rows.get(0).get(0).callbackData());
+        assertEquals("menu:section.MAIN", lastButton(result).callbackData());
+    }
+
+    @Test
+    void unknownSectionIsOutdated() {
+        CallbackResult result = press("section.NOPE");
+
+        assertEquals(MainMenu.OUTDATED, result.notice().orElseThrow());
     }
 }
