@@ -7,6 +7,9 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import ru.freedomminecraft.bot.callback.CallbackContext;
+import ru.freedomminecraft.bot.callback.CallbackDispatcher;
+import ru.freedomminecraft.bot.callback.CallbackResult;
 import ru.freedomminecraft.bot.command.Command;
 import ru.freedomminecraft.bot.command.CommandContext;
 import ru.freedomminecraft.bot.command.CommandRegistry;
@@ -41,7 +44,7 @@ public class MainMenuTest {
 
             @Override
             public Reply execute(CommandContext context) {
-                return Reply.of("ok");
+                return Reply.of(name + " для " + context.userId());
             }
 
             @Override
@@ -57,6 +60,10 @@ public class MainMenuTest {
             buttons.addAll(row);
         }
         return buttons;
+    }
+
+    private CallbackResult press(String payload){
+        return menu.handle(new CallbackContext(100L, 200L, 300, payload));
     }
 
     @Test
@@ -97,5 +104,59 @@ public class MainMenuTest {
 
         assertTrue(reply.keyboard().isEmpty());
         assertTrue(reply.text().contains("/help"));
+    }
+
+    @Test
+    void prefixIsMenu() {
+        assertEquals("menu", menu.prefix());
+    }
+
+    @Test
+    void buttonRunsSameCommandAsSlashCommand() {
+        Command fly = commandWithButton("fly", "Полететь");
+        registry.register(fly);
+
+        CallbackResult result = press("fly");
+
+        String bySlash = fly.execute(new CommandContext(100L, 200L, "")).text();
+        assertEquals(bySlash, result.update().orElseThrow().text());
+    }
+
+    @Test
+    void commandGetsUserWhoPressedButton() {
+        registry.register(commandWithButton("fly", "Полететь"));
+
+        CallbackResult result = press("fly");
+
+        assertEquals("fly для 200", result.update().orElseThrow().text());
+    }
+
+    @Test
+    void unknownCommandIsOutdated() {
+        CallbackResult result = press("nope");
+
+        assertEquals(MainMenu.OUTDATED, result.notice().orElseThrow());
+        assertTrue(result.update().isEmpty());
+    }
+
+    @Test
+    void commandWithoutButtonCannotBePressed() {
+        registry.register(new PingCommand());
+
+        CallbackResult result = press("ping");
+
+        assertEquals(MainMenu.OUTDATED, result.notice().orElseThrow());
+    }
+
+    @Test
+    void menuButtonWorksThroughCallbackDispatcher() {
+        registry.register(commandWithButton("fly", "Полететь"));
+        CallbackDispatcher callbacks = new CallbackDispatcher();
+        callbacks.register(menu);
+        String data = buttons().get(0).callbackData();
+
+        CallbackResult result = callbacks.dispatch(100L, 200L, 300, data);
+
+        assertEquals("fly для 200", result.update().orElseThrow().text());
     }
 }
