@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.Optional;
+import java.util.UUID;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
@@ -14,6 +16,10 @@ import org.slf4j.LoggerFactory;
 import ru.freedomminecraft.common.api.BotApi;
 import ru.freedomminecraft.common.api.ErrorResponse;
 import ru.freedomminecraft.common.api.PingResponse;
+import ru.freedomminecraft.bot.link.LinkRequestHandler;
+import ru.freedomminecraft.common.api.LinkRequest;
+import ru.freedomminecraft.common.api.LinkResponse;
+import ru.freedomminecraft.common.api.LinkResult;
 
 public final class ApiServer {
 
@@ -21,20 +27,24 @@ public final class ApiServer {
 
     public static final int THREADS = 4;
     public static final long MAX_BODY_BYTES = 16 * 1024;
+    public static final int MAX_NICK_LENGTH = 32;
 
     private final HttpServer server;
     private final ExecutorService executor;
     private final ApiKeyCheck keyCheck;
     private final RateLimiter rateLimiter;
+    private final LinkRequestHandler linking;
     private final ObjectMapper json = new ObjectMapper();
 
-    public ApiServer(int port, ApiKeyCheck keyCheck, RateLimiter rateLimiter) throws IOException {
+    public ApiServer(int port, ApiKeyCheck keyCheck, RateLimiter rateLimiter, LinkRequestHandler linking) throws IOException {
         this.keyCheck = keyCheck;
         this.rateLimiter = rateLimiter;
+        this.linking = linking;
         this.server = HttpServer.create(new InetSocketAddress("0.0.0.0", port), 0);
         this.executor = Executors.newFixedThreadPool(THREADS);
         server.setExecutor(executor);
         server.createContext(BotApi.PING_PATH, this::handlePing);
+        server.createContext(BotApi.LINK_PATH, this::handleLink);
     }
 
     public void start() {
@@ -67,6 +77,59 @@ public final class ApiServer {
         } catch (RuntimeException e) {
             log.error("Ошибка при обработке запроса к API", e);
         }
+    }
+
+    private void handleLink(HttpExchange exchange) throws IOException {
+        try (exchange) {
+            if (!passesChecks(exchange)) {
+                return;
+            }
+            if (!BotApi.LINK_PATH.equals(exchange.getRequestURI().getPath())) {
+                send(exchange, 404, new ErrorResponse("not found"));
+                return;
+            }
+            if (!"POST".equals(exchange.getRequestMethod())) {
+                send(exchange, 405, new ErrorResponse("method not allowed"));
+                return;
+            }
+            Optional<ValidLinkRequest> request = readLinkRequest(exchange);
+            if (request.isEmpty()) {
+                send(exchange, 400, new ErrorResponse("bad request"));
+                return;
+            }
+            ValidLinkRequest valid = request.get();
+            LinkResult result = linking.request(valid.code(), valid.playerId(), valid.nick());
+            send(exchange, 200, new LinkResponse(result));
+        } catch (RuntimeException e) {
+            log.error("Ошибка при обработке запроса к API", e);
+        }
+    }
+
+    private record ValidLinkRequest(String code, UUID playerId, String nick) {}
+
+    private Optional<ValidLinkRequest> readLinkRequest(HttpExchange exchange) {
+        try {
+            byte[] body = exchange.getRequestBody().readNBytes((int) MAX_BODY_BYTES + 1);
+            if (body.length > MAX_BODY_BYTES) {
+                return Optional.empty();
+            }
+            LinkRequest request = json.readValue(body, LinkRequest.class);
+            if (request == null || isBlank(request.code()) || isBlank(request.uuid()) || isBlank(request.nick())) {
+                return Optional.empty();
+            }
+            String nick = request.nick().strip();
+            if (nick.length() > MAX_NICK_LENGTH) {
+                return Optional.empty();
+            }
+            UUID playerId = UUID.fromString(request.uuid().strip());
+            return Optional.of(new ValidLinkRequest(request.code(), playerId, nick));
+        } catch (IOException | IllegalArgumentException e) {
+            return Optional.empty();
+        }
+    }
+
+    private static boolean isBlank(String text) {
+        return text == null || text.isBlank();
     }
 
     private boolean passesChecks(HttpExchange exchange) throws IOException {

@@ -9,6 +9,7 @@ import java.sql.SQLException;
 import java.util.Optional;
 import java.util.concurrent.Executors;
 import java.io.IOException;
+import java.time.Clock;
 
 import org.telegram.telegrambots.client.okhttp.OkHttpTelegramClient;
 import org.telegram.telegrambots.longpolling.TelegramBotsLongPollingApplication;
@@ -45,6 +46,18 @@ import ru.freedomminecraft.bot.api.ApiConfig;
 import ru.freedomminecraft.bot.api.ApiKeyCheck;
 import ru.freedomminecraft.bot.api.ApiServer;
 import ru.freedomminecraft.bot.api.RateLimiter;
+import ru.freedomminecraft.bot.link.InMemoryLinkCodeRepository;
+import ru.freedomminecraft.bot.link.InMemoryLinkRepository;
+import ru.freedomminecraft.bot.link.JdbcLinkCodeRepository;
+import ru.freedomminecraft.bot.link.JdbcLinkRepository;
+import ru.freedomminecraft.bot.link.LinkCodeGenerator;
+import ru.freedomminecraft.bot.link.LinkCodeRepository;
+import ru.freedomminecraft.bot.link.LinkCodes;
+import ru.freedomminecraft.bot.link.LinkCommand;
+import ru.freedomminecraft.bot.link.LinkRepository;
+import ru.freedomminecraft.bot.link.AccountLinking;
+import ru.freedomminecraft.bot.link.AttemptLimiter;
+import ru.freedomminecraft.bot.telegram.TelegramMessageSender;
 
 public class Main {
     private static final Logger log = LoggerFactory.getLogger(Main.class);
@@ -52,7 +65,12 @@ public class Main {
 
     public static void main(String[] args) throws TelegramApiException, SQLException {
         BotConfig config = BotConfig.fromEnvironment(System.getenv());
-        SubscriptionRepository subscriptions = openSubscriptions(config);
+
+        Optional<Connection> database = openDatabase(config);
+        SubscriptionRepository subscriptions = openSubscriptions(database);
+        LinkRepository links = openLinks(database);
+        Clock clock = Clock.systemUTC();
+        LinkCodes codes = new LinkCodes(openLinkCodes(database), new LinkCodeGenerator(), clock);
 
         ServerInfoSource source = ServerInfoSources.fromEnvironment(System.getenv());
         log.info("Данные о сервере: {}", source);
@@ -69,6 +87,7 @@ public class Main {
         registry.register(new AboutCommand());
         registry.register(new SubscribeCommand(subscriptionMenu));
         registry.register(cancel);
+        registry.register(new LinkCommand(links, codes, dialogs));
         registry.register(new AdminsCommand(info.admins(), info.support()));
         registry.register(new EventorsCommand(info.eventors()));
         registry.register(new MediaCommand(info.media()));
@@ -77,29 +96,54 @@ public class Main {
         registry.register(new AuthorCommand());
 
         CommandDispatcher dispatcher = new CommandDispatcher(new CommandParser(), registry, dialogs);
+        TelegramClient client = new OkHttpTelegramClient(config.token());
+        AccountLinking linking = new AccountLinking(links, codes, dialogs,
+            new TelegramMessageSender(client), clock, new AttemptLimiter(clock));
+
         CallbackDispatcher callbacks = new CallbackDispatcher();
         callbacks.register(subscriptionMenu);
         callbacks.register(mainMenu);
         callbacks.register(cancel);
-        TelegramClient client = new OkHttpTelegramClient(config.token());
+        callbacks.register(linking);
         Optional<NewsChannel> news = openNewsChannel(config, subscriptions, client);
 
         TelegramBotsLongPollingApplication application = new TelegramBotsLongPollingApplication();
         application.registerBot(config.token(), new TelegramBot(client, dispatcher, callbacks, news));
 
-        startApi(config);
+        startApi(config, linking);
         log.info("Бот запущен.");
     }
 
-    private static SubscriptionRepository openSubscriptions(BotConfig config) throws SQLException {
+    private static Optional<Connection> openDatabase(BotConfig config) throws SQLException{
         if (config.database().isEmpty()) {
-            log.warn("DB_URL не задан: подписки хранятся в памяти и пропадут при перезапуске.");
-            return new InMemorySubscriptionRepository();
+            log.warn("DB_URL не задан: подписки и привязки хранятся в памяти и пропадут при перезапуске.");
+            return Optional.empty();
         }
         DatabaseConfig database = config.database().get();
         Connection connection = DriverManager.getConnection(database.url(), database.user(), database.password());
-        log.info("Подписки хранятся в базе: {}", database.url());
-        return new JdbcSubscriptionRepository(connection);
+        log.info("Данные хранятся в базе: {}", database.url());
+        return Optional.of(connection);
+    }
+
+    private static SubscriptionRepository openSubscriptions(Optional<Connection> database) {
+        if (database.isEmpty()) {
+            return new InMemorySubscriptionRepository();
+        }
+        return new JdbcSubscriptionRepository(database.get());
+    }
+
+    private static LinkRepository openLinks(Optional<Connection> database) {
+        if (database.isEmpty()) {
+            return new InMemoryLinkRepository();
+        }
+        return new JdbcLinkRepository(database.get());
+    }
+
+    private static LinkCodeRepository openLinkCodes(Optional<Connection> database) {
+        if (database.isEmpty()) {
+            return new InMemoryLinkCodeRepository();
+        }
+        return new JdbcLinkCodeRepository(database.get());
     }
 
     private static Optional<NewsChannel> openNewsChannel(BotConfig config, SubscriptionRepository subscriptions, TelegramClient client){
@@ -119,7 +163,7 @@ public class Main {
         return Optional.of(channel);
     }
 
-    private static void startApi(BotConfig config) {
+    private static void startApi(BotConfig config, AccountLinking linking) {
         if (config.api().isEmpty()) {
             log.warn("API_KEY не задан: HTTP API бота выключен.");
             return;
@@ -127,7 +171,7 @@ public class Main {
         ApiConfig api = config.api().get();
         try {
             ApiServer server = new ApiServer(api.port(), new ApiKeyCheck(api.key()),
-                RateLimiter.perMinute(API_REQUESTS_PER_MINUTE));
+                RateLimiter.perMinute(API_REQUESTS_PER_MINUTE), linking);
             server.start();
             Runtime.getRuntime().addShutdownHook(new Thread(server::stop));
             log.info("HTTP API слушает порт {}", api.port());
