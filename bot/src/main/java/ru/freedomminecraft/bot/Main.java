@@ -62,6 +62,9 @@ import ru.freedomminecraft.bot.consent.ConsentCommand;
 import ru.freedomminecraft.bot.consent.ConsentRepository;
 import ru.freedomminecraft.bot.consent.InMemoryConsentRepository;
 import ru.freedomminecraft.bot.consent.JdbcConsentRepository;
+import ru.freedomminecraft.bot.privacy.DeleteDataCommand;
+import ru.freedomminecraft.bot.privacy.MyDataCommand;
+import ru.freedomminecraft.bot.privacy.PersonalData;
 
 public class Main {
     private static final Logger log = LoggerFactory.getLogger(Main.class);
@@ -84,6 +87,8 @@ public class Main {
         DialogSessions dialogs = new DialogSessions();
         CancelCommand cancel = new CancelCommand(dialogs);
         ConsentCommand consent = new ConsentCommand(consents, clock);
+        PersonalData personalData = new PersonalData(consents, subscriptions, links, codes, dialogs);
+        DeleteDataCommand deleteData = new DeleteDataCommand(personalData);
 
         CommandRegistry registry = new CommandRegistry();
         MainMenu mainMenu = new MainMenu(registry);
@@ -95,6 +100,8 @@ public class Main {
         registry.register(cancel);
         registry.register(consent);
         registry.register(new LinkCommand(links, codes, dialogs, consents));
+        registry.register(new MyDataCommand(personalData));
+        registry.register(deleteData);
         registry.register(new AdminsCommand(info.admins(), info.support()));
         registry.register(new EventorsCommand(info.eventors()));
         registry.register(new MediaCommand(info.media()));
@@ -113,6 +120,7 @@ public class Main {
         callbacks.register(cancel);
         callbacks.register(linking);
         callbacks.register(consent);
+        callbacks.register(deleteData);
         Optional<NewsChannel> news = openNewsChannel(config, subscriptions, client);
 
         TelegramBotsLongPollingApplication application = new TelegramBotsLongPollingApplication();

@@ -1,0 +1,141 @@
+package ru.freedomminecraft.bot.privacy;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.Random;
+import java.util.UUID;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import ru.freedomminecraft.bot.consent.ConsentRepository;
+import ru.freedomminecraft.bot.consent.InMemoryConsentRepository;
+import ru.freedomminecraft.bot.dialog.Dialog;
+import ru.freedomminecraft.bot.dialog.DialogSessions;
+import ru.freedomminecraft.bot.link.AccountLink;
+import ru.freedomminecraft.bot.link.InMemoryLinkCodeRepository;
+import ru.freedomminecraft.bot.link.InMemoryLinkRepository;
+import ru.freedomminecraft.bot.link.LinkCodeGenerator;
+import ru.freedomminecraft.bot.link.LinkCodes;
+import ru.freedomminecraft.bot.link.LinkRepository;
+import ru.freedomminecraft.bot.link.PendingCode;
+import ru.freedomminecraft.bot.news.NewsCategory;
+import ru.freedomminecraft.bot.reply.Reply;
+import ru.freedomminecraft.bot.subscription.InMemorySubscriptionRepository;
+import ru.freedomminecraft.bot.subscription.SubscriptionRepository;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+public class PersonalDataTest {
+    private static final long USER = 200L;
+    private static final long OTHER = 300L;
+    private static final Instant NOW = Instant.parse("2026-12-08T10:00:00Z");
+    private static final UUID STEVE = UUID.fromString("8667ba71-b85a-4004-af54-457a9734eed7");
+
+    private ConsentRepository consents;
+    private SubscriptionRepository subscriptions;
+    private LinkRepository links;
+    private LinkCodes codes;
+    private DialogSessions dialogs;
+    private PersonalData personalData;
+
+    @BeforeEach
+    void setUp() {
+        consents = new InMemoryConsentRepository();
+        subscriptions = new InMemorySubscriptionRepository();
+        links = new InMemoryLinkRepository();
+        codes = new LinkCodes(new InMemoryLinkCodeRepository(), new LinkCodeGenerator(new Random(5)),
+            Clock.fixed(NOW, ZoneOffset.UTC));
+        dialogs = new DialogSessions();
+        personalData = new PersonalData(consents, subscriptions, links, codes, dialogs);
+    }
+
+    private void fillData(long userId) {
+        consents.give(userId, NOW);
+        subscriptions.subscribe(userId, NewsCategory.EVENT);
+        subscriptions.subscribe(userId, NewsCategory.IMPORTANT);
+        links.save(new AccountLink(userId, UUID.randomUUID(), "Steve", NOW));
+    }
+
+    @Test
+    void describeShowsEverything() {
+        consents.give(USER, NOW);
+        subscriptions.subscribe(USER, NewsCategory.EVENT);
+        links.save(new AccountLink(USER, STEVE, "Steve", NOW));
+
+        String text = personalData.describe(USER);
+
+        assertTrue(text.contains("200"));
+        assertTrue(text.contains("Согласие на обработку: дано"));
+        assertTrue(text.contains("#ивент"));
+        assertTrue(text.contains("Steve"));
+        assertTrue(text.contains(STEVE.toString()));
+    }
+
+    @Test
+    void describeNewUser() {
+        String text = personalData.describe(USER);
+
+        assertTrue(text.contains("Согласие на обработку: не дано"));
+        assertTrue(text.contains("Подписки: нет"));
+        assertTrue(text.contains("Игровой аккаунт: не привязан"));
+    }
+
+    @Test
+    void describeEscapesNick() {
+        links.save(new AccountLink(USER, STEVE, "<b>", NOW));
+
+        assertTrue(personalData.describe(USER).contains("&lt;b&gt;"));
+    }
+
+    @Test
+    void deleteAllRemovesEverything() {
+        fillData(USER);
+
+        personalData.deleteAll(USER);
+
+        assertFalse(consents.hasConsent(USER));
+        assertTrue(subscriptions.categoriesOf(USER).isEmpty());
+        assertTrue(links.findByUser(USER).isEmpty());
+    }
+
+    @Test
+    void deleteAllRemovesLinkCode() {
+        PendingCode pending = codes.issue(USER);
+
+        personalData.deleteAll(USER);
+
+        assertTrue(codes.findActive(pending.code()).isEmpty());
+    }
+
+    @Test
+    void deleteAllCancelsDialog() {
+        Dialog step = context -> Reply.of("ждём");
+        dialogs.moveTo(USER, step);
+
+        personalData.deleteAll(USER);
+
+        assertTrue(dialogs.current(USER).isEmpty());
+    }
+
+    @Test
+    void deleteAllKeepsOtherUsers() {
+        fillData(USER);
+        fillData(OTHER);
+
+        personalData.deleteAll(USER);
+
+        assertTrue(consents.hasConsent(OTHER));
+        assertFalse(subscriptions.categoriesOf(OTHER).isEmpty());
+        assertTrue(links.findByUser(OTHER).isPresent());
+    }
+
+    @Test
+    void deleteAllForUserWithoutDataDoesNothingBad() {
+        personalData.deleteAll(USER);
+
+        assertFalse(consents.hasConsent(USER));
+    }
+}
