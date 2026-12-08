@@ -16,7 +16,7 @@ import ru.freedomminecraft.bot.privacy.ConsentRepository;
 import ru.freedomminecraft.bot.privacy.InMemoryConsentRepository;
 import ru.freedomminecraft.bot.dialog.DialogSessions;
 import ru.freedomminecraft.bot.link.AttemptLimiter;
-import ru.freedomminecraft.bot.link.MutableClock;
+import ru.freedomminecraft.bot.testutil.MutableClock;
 import ru.freedomminecraft.bot.link.account.InMemoryLinkRepository;
 import ru.freedomminecraft.bot.link.account.LinkRepository;
 import ru.freedomminecraft.bot.link.code.InMemoryLinkCodeRepository;

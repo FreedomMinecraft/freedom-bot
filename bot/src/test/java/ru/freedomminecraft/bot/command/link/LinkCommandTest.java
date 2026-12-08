@@ -13,7 +13,7 @@ import ru.freedomminecraft.bot.privacy.ConsentRepository;
 import ru.freedomminecraft.bot.privacy.InMemoryConsentRepository;
 import ru.freedomminecraft.bot.command.basic.CancelCommand;
 import ru.freedomminecraft.bot.dialog.DialogSessions;
-import ru.freedomminecraft.bot.link.MutableClock;
+import ru.freedomminecraft.bot.testutil.MutableClock;
 import ru.freedomminecraft.bot.link.account.AccountLink;
 import ru.freedomminecraft.bot.link.account.InMemoryLinkRepository;
 import ru.freedomminecraft.bot.link.account.LinkRepository;

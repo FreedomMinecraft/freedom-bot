@@ -1,4 +1,4 @@
-package ru.freedomminecraft.bot.link;
+package ru.freedomminecraft.bot.testutil;
 
 import java.time.Clock;
 import java.time.Duration;

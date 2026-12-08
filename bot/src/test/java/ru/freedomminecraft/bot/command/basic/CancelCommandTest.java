@@ -8,7 +8,7 @@ import ru.freedomminecraft.bot.callback.CallbackHandler;
 import ru.freedomminecraft.bot.callback.CallbackResult;
 import ru.freedomminecraft.bot.command.TestContext;
 import ru.freedomminecraft.bot.dialog.DialogSessions;
-import ru.freedomminecraft.bot.dialog.RecordingDialog;
+import ru.freedomminecraft.bot.testutil.RecordingDialog;
 import ru.freedomminecraft.bot.reply.Reply;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

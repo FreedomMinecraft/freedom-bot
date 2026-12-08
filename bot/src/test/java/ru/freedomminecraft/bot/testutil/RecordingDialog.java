@@ -1,6 +1,7 @@
-package ru.freedomminecraft.bot.dialog;
+package ru.freedomminecraft.bot.testutil;
 
 import ru.freedomminecraft.bot.command.CommandContext;
+import ru.freedomminecraft.bot.dialog.Dialog;
 import ru.freedomminecraft.bot.reply.Reply;
 
 public class RecordingDialog implements Dialog {
