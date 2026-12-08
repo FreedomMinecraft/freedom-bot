@@ -20,7 +20,7 @@ import ru.freedomminecraft.bot.reply.Reply;
 public class ConsentCommand implements Command, CallbackHandler {
     static final String PREFIX = "consent";
     static final String AGREE = "yes";
-    static final String POLICY_URL = "https://github.com/FreedomMinecraft/freedom-bot/blob/main/PRIVACY.md";
+    public static final String POLICY_URL = "https://github.com/FreedomMinecraft/freedom-bot/blob/main/PRIVACY.md";
     static final String GIVEN = "Спасибо, согласие сохранено. Теперь можно привязать аккаунт: /link";
     static final String ALREADY_GIVEN = "Вы уже дали согласие на обработку данных.";
     static final String OUTDATED = "Кнопка устарела. Откройте /consent еще раз.";
