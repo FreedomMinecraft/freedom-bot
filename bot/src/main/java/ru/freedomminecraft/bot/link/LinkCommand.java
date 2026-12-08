@@ -6,6 +6,8 @@ import java.util.Optional;
 import ru.freedomminecraft.bot.command.Command;
 import ru.freedomminecraft.bot.command.CommandContext;
 import ru.freedomminecraft.bot.command.CommandGroup;
+import ru.freedomminecraft.bot.consent.ConsentCommand;
+import ru.freedomminecraft.bot.consent.ConsentRepository;
 import ru.freedomminecraft.bot.dialog.CancelCommand;
 import ru.freedomminecraft.bot.dialog.DialogSessions;
 import ru.freedomminecraft.bot.format.Html;
@@ -16,11 +18,13 @@ public class LinkCommand implements Command{
     private final LinkRepository links;
     private final LinkCodes codes;
     private final DialogSessions dialogs;
+    private final ConsentRepository consents;
 
-    public LinkCommand(LinkRepository links, LinkCodes codes, DialogSessions dialogs) {
+    public LinkCommand(LinkRepository links, LinkCodes codes, DialogSessions dialogs, ConsentRepository consents) {
         this.links = links;
         this.codes = codes;
         this.dialogs = dialogs;
+        this.consents = consents;
     }
 
     @Override
@@ -40,6 +44,9 @@ public class LinkCommand implements Command{
 
     @Override
     public Reply execute(CommandContext context) {
+        if (!consents.hasConsent(context.userId())) {
+            return ConsentCommand.offer();
+        }
         Optional<AccountLink> existing = links.findByUser(context.userId());
         if (existing.isPresent()) {
             return Reply.of(alreadyLinked(existing.get().nick()));

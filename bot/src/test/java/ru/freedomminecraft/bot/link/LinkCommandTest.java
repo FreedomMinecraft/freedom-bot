@@ -8,6 +8,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import ru.freedomminecraft.bot.command.TestContext;
+import ru.freedomminecraft.bot.consent.ConsentCommand;
+import ru.freedomminecraft.bot.consent.ConsentRepository;
+import ru.freedomminecraft.bot.consent.InMemoryConsentRepository;
 import ru.freedomminecraft.bot.dialog.CancelCommand;
 import ru.freedomminecraft.bot.dialog.DialogSessions;
 import ru.freedomminecraft.bot.reply.Reply;
@@ -23,6 +26,7 @@ class LinkCommandTest {
     private LinkRepository links;
     private LinkCodes codes;
     private DialogSessions dialogs;
+    private ConsentRepository consents;
     private LinkCommand command;
 
     @BeforeEach
@@ -31,7 +35,9 @@ class LinkCommandTest {
         links = new InMemoryLinkRepository();
         codes = new LinkCodes(new InMemoryLinkCodeRepository(), new LinkCodeGenerator(new Random(5)), clock);
         dialogs = new DialogSessions();
-        command = new LinkCommand(links, codes, dialogs);
+        consents = new InMemoryConsentRepository();
+        consents.give(USER, START);
+        command = new LinkCommand(links, codes, dialogs, consents);
     }
 
     /** Код, который сейчас ждёт шаг диалога пользователя. */
@@ -113,5 +119,23 @@ class LinkCommandTest {
         links.save(new AccountLink(USER, UUID.randomUUID(), "<b>", START));
 
         assertTrue(command.execute(TestContext.of("")).text().contains("&lt;b&gt;"));
+    }
+
+    @Test
+    void withoutConsentOffersConsent() {
+        consents.revoke(USER);
+
+        Reply reply = command.execute(TestContext.of(""));
+
+        assertEquals(ConsentCommand.offer(), reply);
+    }
+
+    @Test
+    void withoutConsentNoCodeIsIssued() {
+        consents.revoke(USER);
+
+        command.execute(TestContext.of(""));
+
+        assertTrue(dialogs.current(USER).isEmpty());
     }
 }
