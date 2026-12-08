@@ -38,7 +38,7 @@ class CancelCommandTest {
 
         assertEquals(CancelCommand.CANCELLED, reply.text());
         assertTrue(dialogs.current(TestContext.USER_ID).isEmpty());
-        assertTrue(step.cancelled);
+        assertTrue(step.isCancelled());
     }
 
     @Test
@@ -54,7 +54,7 @@ class CancelCommandTest {
 
         assertEquals(CancelCommand.CANCELLED, update.text());
         assertTrue(update.keyboard().isEmpty());
-        assertTrue(step.cancelled);
+        assertTrue(step.isCancelled());
     }
 
     @Test

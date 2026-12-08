@@ -3,8 +3,8 @@ package ru.freedomminecraft.bot.dialog;
 import ru.freedomminecraft.bot.command.CommandContext;
 import ru.freedomminecraft.bot.reply.Reply;
 
-class RecordingDialog implements Dialog {
-    boolean cancelled;
+public class RecordingDialog implements Dialog {
+    private boolean cancelled;
 
     @Override
     public Reply onText(CommandContext context) {
@@ -14,5 +14,9 @@ class RecordingDialog implements Dialog {
     @Override
     public void onCancel(long userId) {
         cancelled = true;
+    }
+
+    public boolean isCancelled() {
+        return cancelled;
     }
 }
