@@ -7,13 +7,20 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
 import java.util.logging.Logger;
+import java.util.UUID;
 
+import com.google.gson.Gson;
+
+import ru.freedomminecraft.common.api.LinkRequest;
+import ru.freedomminecraft.common.api.LinkResponse;
 import ru.freedomminecraft.common.api.BotApi;
 
 public final class BotApiClient {
 
     private final HttpClient http;
     private final URI pingUri;
+    private final URI linkUri;
+    private final Gson gson = new Gson();
     private final String apiKey;
     private final Duration timeout;
     private final Logger log;
@@ -31,6 +38,7 @@ public final class BotApiClient {
             throw new IllegalArgumentException("Таймаут должен быть больше нуля, а не: " + timeout);
         }
         this.pingUri = botUrl.resolve(BotApi.PING_PATH);
+        this.linkUri = botUrl.resolve(BotApi.LINK_PATH);
         this.apiKey = apiKey.strip();
         this.timeout = timeout;
         this.log = log;
@@ -51,5 +59,37 @@ public final class BotApiClient {
                 log.warning("Нет связи с ботом: " + error);
                 return PingResult.UNAVAILABLE;
             });
+    }
+
+    public CompletableFuture<LinkReply> link(String code, UUID player, String nick) {
+        String body = gson.toJson(new LinkRequest(code, player.toString(), nick));
+
+        HttpRequest request = HttpRequest.newBuilder(linkUri)
+            .header(BotApi.KEY_HEADER, apiKey)
+            .header("Content-Type", "application/json")
+            .timeout(timeout)
+            .POST(HttpRequest.BodyPublishers.ofString(body))
+            .build();
+
+        return http.sendAsync(request, HttpResponse.BodyHandlers.ofString())
+            .thenApply(this::toLinkReply)
+            .exceptionally(error -> {
+                log.warning("Не удалось отправить код привязки: " + error);
+                return LinkReply.UNAVAILABLE;
+            });
+    }
+
+    private LinkReply toLinkReply(HttpResponse<String> response) {
+        int status = response.statusCode();
+        if (status != 200) {
+            log.warning("Бот ответил на привязку кодом " + status);
+            return status == 429 ? LinkReply.BUSY : LinkReply.UNAVAILABLE;
+        }
+        LinkResponse parsed = gson.fromJson(response.body(), LinkResponse.class);
+        if (parsed == null || parsed.result() == null) {
+            log.warning("Непонятный ответ бота на привязку: " + response.body());
+            return LinkReply.UNAVAILABLE;
+        }
+        return LinkReply.from(parsed.result());
     }
 }

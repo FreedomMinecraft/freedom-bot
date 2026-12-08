@@ -10,6 +10,7 @@ import ru.freedomminecraft.plugin.api.BotApiClient;
 import ru.freedomminecraft.plugin.api.PingResult;
 import ru.freedomminecraft.plugin.command.BotPingCommand;
 import ru.freedomminecraft.plugin.command.Cooldown;
+import ru.freedomminecraft.plugin.command.TgLinkCommand;
 
 public final class FreedomPlugin extends JavaPlugin{
 
@@ -25,6 +26,10 @@ public final class FreedomPlugin extends JavaPlugin{
             Duration.ofSeconds(getConfig().getInt("cooldown-seconds")), System::currentTimeMillis);
         registerCommand("botping", "Проверить связь с Telegram-ботом",
             new BotPingCommand(this, client, cooldown));
+
+        Cooldown linkCooldown = new Cooldown(
+            Duration.ofSeconds(getConfig().getInt("cooldown-seconds")), System::currentTimeMillis);
+        registerCommand("tglink", "Привязать аккаунт к Telegram", new TgLinkCommand(this, client, linkCooldown));
     }
 
     @Override

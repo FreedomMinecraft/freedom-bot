@@ -10,3 +10,6 @@ permissions:
     description: Проверка связи с Telegram-ботом (/botping)
     default: op
 
+  freedombot.link:
+    description: Привязка игрового аккаунта к Telegram (/tglink)
+    default: true
