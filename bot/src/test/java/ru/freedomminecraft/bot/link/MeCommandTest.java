@@ -9,6 +9,9 @@ import org.junit.jupiter.api.Test;
 import ru.freedomminecraft.bot.callback.CallbackContext;
 import ru.freedomminecraft.bot.callback.CallbackResult;
 import ru.freedomminecraft.bot.command.TestContext;
+import ru.freedomminecraft.bot.link.account.AccountLink;
+import ru.freedomminecraft.bot.link.account.InMemoryLinkRepository;
+import ru.freedomminecraft.bot.link.account.LinkRepository;
 import ru.freedomminecraft.bot.reply.InlineButton;
 import ru.freedomminecraft.bot.reply.Reply;
 

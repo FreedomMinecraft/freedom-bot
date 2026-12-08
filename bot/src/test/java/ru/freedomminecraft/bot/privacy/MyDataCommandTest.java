@@ -14,10 +14,10 @@ import ru.freedomminecraft.bot.command.TestContext;
 import ru.freedomminecraft.bot.command.basic.HelpCommand;
 import ru.freedomminecraft.bot.consent.InMemoryConsentRepository;
 import ru.freedomminecraft.bot.dialog.DialogSessions;
-import ru.freedomminecraft.bot.link.InMemoryLinkCodeRepository;
-import ru.freedomminecraft.bot.link.InMemoryLinkRepository;
-import ru.freedomminecraft.bot.link.LinkCodeGenerator;
-import ru.freedomminecraft.bot.link.LinkCodes;
+import ru.freedomminecraft.bot.link.code.InMemoryLinkCodeRepository;
+import ru.freedomminecraft.bot.link.account.InMemoryLinkRepository;
+import ru.freedomminecraft.bot.link.code.LinkCodeGenerator;
+import ru.freedomminecraft.bot.link.code.LinkCodes;
 import ru.freedomminecraft.bot.reply.Reply;
 import ru.freedomminecraft.bot.subscription.InMemorySubscriptionRepository;
 

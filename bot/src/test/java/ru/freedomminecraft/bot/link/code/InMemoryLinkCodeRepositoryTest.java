@@ -1,4 +1,4 @@
-package ru.freedomminecraft.bot.link;
+package ru.freedomminecraft.bot.link.code;
 
 public class InMemoryLinkCodeRepositoryTest extends LinkCodeRepositoryContractTest {
     @Override

@@ -1,4 +1,4 @@
-package ru.freedomminecraft.bot.link;
+package ru.freedomminecraft.bot.link.code;
 
 import java.util.Locale;
 import java.util.Objects;

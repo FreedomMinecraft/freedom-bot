@@ -1,4 +1,4 @@
-package ru.freedomminecraft.bot.link;
+package ru.freedomminecraft.bot.link.code;
 
 import java.security.SecureRandom;
 import java.util.Objects;

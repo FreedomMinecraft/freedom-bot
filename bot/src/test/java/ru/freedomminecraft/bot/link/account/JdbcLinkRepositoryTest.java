@@ -1,10 +1,11 @@
-package ru.freedomminecraft.bot.link;
+package ru.freedomminecraft.bot.link.account;
 
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.time.Instant;
+import java.util.UUID;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -12,13 +13,13 @@ import org.junit.jupiter.api.io.TempDir;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-public class JdbcLinkCodeRepositoryTest extends LinkCodeRepositoryContractTest {
+public class JdbcLinkRepositoryTest extends LinkRepositoryContractTest {
     private Connection connection;
 
     @Override
-    protected LinkCodeRepository createRepository() throws SQLException {
+    protected LinkRepository createRepository() throws SQLException {
         connection = DriverManager.getConnection("jdbc:sqlite::memory:");
-        return new JdbcLinkCodeRepository(connection);
+        return new JdbcLinkRepository(connection);
     }
 
     @AfterEach
@@ -27,18 +28,18 @@ public class JdbcLinkCodeRepositoryTest extends LinkCodeRepositoryContractTest {
     }
 
     @Test
-    void codesSurviveReopening(@TempDir Path directory) throws SQLException {
+    void linksSurviveReopening(@TempDir Path directory) throws SQLException {
         String url = "jdbc:sqlite:" + directory.resolve("bot.db");
-        PendingCode pending = new PendingCode(new LinkCode("K7M2QX"), 1L,
-            Instant.parse("2026-12-07T18:10:00Z"));
+        AccountLink link = new AccountLink(1L,
+            UUID.fromString("8667ba71-b85a-4004-af54-457a9734eed7"), "Steve",
+            Instant.parse("2026-12-07T18:00:00Z"));
 
         try (Connection first = DriverManager.getConnection(url)) {
-            new JdbcLinkCodeRepository(first).save(pending);
+            new JdbcLinkRepository(first).save(link);
         }
 
         try (Connection second = DriverManager.getConnection(url)) {
-            assertEquals(pending,
-                new JdbcLinkCodeRepository(second).findByCode(pending.code()).orElseThrow());
+            assertEquals(link, new JdbcLinkRepository(second).findByUser(1L).orElseThrow());
         }
     }
 }

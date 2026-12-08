@@ -1,4 +1,4 @@
-package ru.freedomminecraft.bot.link;
+package ru.freedomminecraft.bot.link.account;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;

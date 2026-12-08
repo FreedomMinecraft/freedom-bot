@@ -13,6 +13,13 @@ import ru.freedomminecraft.bot.consent.ConsentRepository;
 import ru.freedomminecraft.bot.consent.InMemoryConsentRepository;
 import ru.freedomminecraft.bot.dialog.CancelCommand;
 import ru.freedomminecraft.bot.dialog.DialogSessions;
+import ru.freedomminecraft.bot.link.account.AccountLink;
+import ru.freedomminecraft.bot.link.account.InMemoryLinkRepository;
+import ru.freedomminecraft.bot.link.account.LinkRepository;
+import ru.freedomminecraft.bot.link.code.InMemoryLinkCodeRepository;
+import ru.freedomminecraft.bot.link.code.LinkCode;
+import ru.freedomminecraft.bot.link.code.LinkCodeGenerator;
+import ru.freedomminecraft.bot.link.code.LinkCodes;
 import ru.freedomminecraft.bot.reply.Reply;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

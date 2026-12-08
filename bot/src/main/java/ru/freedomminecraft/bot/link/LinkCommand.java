@@ -11,6 +11,11 @@ import ru.freedomminecraft.bot.consent.ConsentRepository;
 import ru.freedomminecraft.bot.dialog.CancelCommand;
 import ru.freedomminecraft.bot.dialog.DialogSessions;
 import ru.freedomminecraft.bot.format.Html;
+import ru.freedomminecraft.bot.link.account.AccountLink;
+import ru.freedomminecraft.bot.link.account.LinkRepository;
+import ru.freedomminecraft.bot.link.code.LinkCode;
+import ru.freedomminecraft.bot.link.code.LinkCodes;
+import ru.freedomminecraft.bot.link.code.PendingCode;
 import ru.freedomminecraft.bot.reply.InlineKeyboard;
 import ru.freedomminecraft.bot.reply.Reply;
 

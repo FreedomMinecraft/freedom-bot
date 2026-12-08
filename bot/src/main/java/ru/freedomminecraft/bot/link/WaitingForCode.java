@@ -3,6 +3,8 @@ package ru.freedomminecraft.bot.link;
 import ru.freedomminecraft.bot.command.CommandContext;
 import ru.freedomminecraft.bot.dialog.Dialog;
 import ru.freedomminecraft.bot.format.Html;
+import ru.freedomminecraft.bot.link.code.LinkCode;
+import ru.freedomminecraft.bot.link.code.LinkCodes;
 import ru.freedomminecraft.bot.reply.Reply;
 
 class WaitingForCode implements Dialog {

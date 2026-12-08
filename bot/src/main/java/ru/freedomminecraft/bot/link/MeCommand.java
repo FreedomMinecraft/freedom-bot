@@ -14,6 +14,8 @@ import ru.freedomminecraft.bot.command.CommandGroup;
 import ru.freedomminecraft.bot.command.MenuSection;
 import ru.freedomminecraft.bot.format.Emoji;
 import ru.freedomminecraft.bot.format.Html;
+import ru.freedomminecraft.bot.link.account.AccountLink;
+import ru.freedomminecraft.bot.link.account.LinkRepository;
 import ru.freedomminecraft.bot.reply.InlineButton;
 import ru.freedomminecraft.bot.reply.InlineKeyboard;
 import ru.freedomminecraft.bot.reply.Reply;
