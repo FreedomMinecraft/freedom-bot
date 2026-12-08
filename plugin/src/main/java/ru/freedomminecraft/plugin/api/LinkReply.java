@@ -4,11 +4,11 @@ import ru.freedomminecraft.common.api.LinkResult;
 
 public enum LinkReply {
     CONFIRM_SENT("Подтвердите привязку в Telegram."),
-    INVALID_CODE("Код неверный или устарел. Получите новый в боте: /link"),
-    ALREADY_LINKED("Этот аккаунт уже привязан к другому Telegram"),
+    INVALID_CODE("Код неверный или устарел. Получите новый в боте: /link."),
+    ALREADY_LINKED("Этот аккаунт уже привязан к другому Telegram."),
     TOO_MANY_ATTEMPTS("Слишком много попыток. Попробуйте позже."),
     BUSY("Бот перегружен запросами. Попробуйте позже."),
-    UNAVAILABLE("Бот недоступен, попробуйте позже");
+    UNAVAILABLE("Бот недоступен, попробуйте позже.");
 
     private final String message;
 

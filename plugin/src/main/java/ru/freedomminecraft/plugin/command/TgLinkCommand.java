@@ -2,7 +2,6 @@ package ru.freedomminecraft.plugin.command;
 
 import java.util.Optional;
 
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.papermc.paper.command.brigadier.BasicCommand;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import net.kyori.adventure.text.Component;
@@ -10,7 +9,6 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
-import ru.freedomminecraft.common.api.BotApi;
 import ru.freedomminecraft.plugin.api.BotApiClient;
 import ru.freedomminecraft.plugin.api.LinkReply;
 
