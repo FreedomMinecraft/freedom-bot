@@ -1,4 +1,4 @@
-package ru.freedomminecraft.bot.link;
+package ru.freedomminecraft.bot.command.link;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -13,6 +13,8 @@ import ru.freedomminecraft.bot.callback.CallbackHandler;
 import ru.freedomminecraft.bot.callback.CallbackResult;
 import ru.freedomminecraft.bot.command.CommandContext;
 import ru.freedomminecraft.bot.dialog.DialogSessions;
+import ru.freedomminecraft.bot.link.AttemptLimiter;
+import ru.freedomminecraft.bot.link.MutableClock;
 import ru.freedomminecraft.bot.link.account.AccountLink;
 import ru.freedomminecraft.bot.link.account.InMemoryLinkRepository;
 import ru.freedomminecraft.bot.link.account.LinkRepository;

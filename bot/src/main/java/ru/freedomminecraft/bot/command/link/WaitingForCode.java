@@ -1,4 +1,4 @@
-package ru.freedomminecraft.bot.link;
+package ru.freedomminecraft.bot.command.link;
 
 import ru.freedomminecraft.bot.command.CommandContext;
 import ru.freedomminecraft.bot.dialog.Dialog;

@@ -1,4 +1,4 @@
-package ru.freedomminecraft.bot.dialog;
+package ru.freedomminecraft.bot.command.basic;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -7,6 +7,8 @@ import ru.freedomminecraft.bot.callback.CallbackContext;
 import ru.freedomminecraft.bot.callback.CallbackHandler;
 import ru.freedomminecraft.bot.callback.CallbackResult;
 import ru.freedomminecraft.bot.command.TestContext;
+import ru.freedomminecraft.bot.dialog.DialogSessions;
+import ru.freedomminecraft.bot.dialog.RecordingDialog;
 import ru.freedomminecraft.bot.reply.Reply;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

@@ -1,4 +1,4 @@
-package ru.freedomminecraft.bot.link;
+package ru.freedomminecraft.bot.command.link;
 
 import java.util.List;
 import java.util.Optional;
@@ -6,9 +6,9 @@ import java.util.Optional;
 import ru.freedomminecraft.bot.command.Command;
 import ru.freedomminecraft.bot.command.CommandContext;
 import ru.freedomminecraft.bot.command.CommandGroup;
-import ru.freedomminecraft.bot.consent.ConsentCommand;
+import ru.freedomminecraft.bot.command.privacy.ConsentCommand;
 import ru.freedomminecraft.bot.consent.ConsentRepository;
-import ru.freedomminecraft.bot.dialog.CancelCommand;
+import ru.freedomminecraft.bot.command.basic.CancelCommand;
 import ru.freedomminecraft.bot.dialog.DialogSessions;
 import ru.freedomminecraft.bot.format.Html;
 import ru.freedomminecraft.bot.link.account.AccountLink;

@@ -9,7 +9,6 @@ import ru.freedomminecraft.bot.command.basic.HelpCommand;
 import ru.freedomminecraft.bot.news.NewsCategory;
 import ru.freedomminecraft.bot.reply.Reply;
 import ru.freedomminecraft.bot.subscription.InMemorySubscriptionRepository;
-import ru.freedomminecraft.bot.subscription.SubscriptionMenu;
 import ru.freedomminecraft.bot.subscription.SubscriptionRepository;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

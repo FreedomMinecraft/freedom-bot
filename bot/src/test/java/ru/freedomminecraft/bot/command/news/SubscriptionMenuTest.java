@@ -1,4 +1,4 @@
-package ru.freedomminecraft.bot.subscription;
+package ru.freedomminecraft.bot.command.news;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -12,6 +12,8 @@ import ru.freedomminecraft.bot.callback.CallbackResult;
 import ru.freedomminecraft.bot.news.NewsCategory;
 import ru.freedomminecraft.bot.reply.InlineButton;
 import ru.freedomminecraft.bot.reply.Reply;
+import ru.freedomminecraft.bot.subscription.InMemorySubscriptionRepository;
+import ru.freedomminecraft.bot.subscription.SubscriptionRepository;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;

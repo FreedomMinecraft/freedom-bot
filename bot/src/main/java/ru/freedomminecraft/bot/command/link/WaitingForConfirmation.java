@@ -1,4 +1,4 @@
-package ru.freedomminecraft.bot.link;
+package ru.freedomminecraft.bot.command.link;
 
 import java.time.Instant;
 import java.util.UUID;

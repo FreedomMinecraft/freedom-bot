@@ -1,4 +1,4 @@
-package ru.freedomminecraft.bot.link;
+package ru.freedomminecraft.bot.command.link;
 
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;

@@ -7,7 +7,6 @@ import ru.freedomminecraft.bot.command.CommandContext;
 import ru.freedomminecraft.bot.command.CommandGroup;
 import ru.freedomminecraft.bot.format.Emoji;
 import ru.freedomminecraft.bot.reply.Reply;
-import ru.freedomminecraft.bot.subscription.SubscriptionMenu;
 
 public class SubscribeCommand implements Command {
     private final SubscriptionMenu menu;

@@ -1,4 +1,4 @@
-package ru.freedomminecraft.bot.privacy;
+package ru.freedomminecraft.bot.command.privacy;
 
 import java.util.List;
 
@@ -8,6 +8,7 @@ import ru.freedomminecraft.bot.callback.CallbackResult;
 import ru.freedomminecraft.bot.command.Command;
 import ru.freedomminecraft.bot.command.CommandContext;
 import ru.freedomminecraft.bot.command.CommandGroup;
+import ru.freedomminecraft.bot.privacy.PersonalData;
 import ru.freedomminecraft.bot.reply.InlineButton;
 import ru.freedomminecraft.bot.reply.InlineKeyboard;
 import ru.freedomminecraft.bot.reply.Reply;

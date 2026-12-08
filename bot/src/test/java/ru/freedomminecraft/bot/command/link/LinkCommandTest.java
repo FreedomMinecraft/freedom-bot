@@ -1,4 +1,4 @@
-package ru.freedomminecraft.bot.link;
+package ru.freedomminecraft.bot.command.link;
 
 import java.time.Instant;
 import java.util.Random;
@@ -8,11 +8,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import ru.freedomminecraft.bot.command.TestContext;
-import ru.freedomminecraft.bot.consent.ConsentCommand;
+import ru.freedomminecraft.bot.command.privacy.ConsentCommand;
 import ru.freedomminecraft.bot.consent.ConsentRepository;
 import ru.freedomminecraft.bot.consent.InMemoryConsentRepository;
-import ru.freedomminecraft.bot.dialog.CancelCommand;
+import ru.freedomminecraft.bot.command.basic.CancelCommand;
 import ru.freedomminecraft.bot.dialog.DialogSessions;
+import ru.freedomminecraft.bot.link.MutableClock;
 import ru.freedomminecraft.bot.link.account.AccountLink;
 import ru.freedomminecraft.bot.link.account.InMemoryLinkRepository;
 import ru.freedomminecraft.bot.link.account.LinkRepository;

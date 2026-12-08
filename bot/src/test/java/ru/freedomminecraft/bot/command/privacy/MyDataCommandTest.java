@@ -1,4 +1,4 @@
-package ru.freedomminecraft.bot.privacy;
+package ru.freedomminecraft.bot.command.privacy;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -18,6 +18,7 @@ import ru.freedomminecraft.bot.link.code.InMemoryLinkCodeRepository;
 import ru.freedomminecraft.bot.link.account.InMemoryLinkRepository;
 import ru.freedomminecraft.bot.link.code.LinkCodeGenerator;
 import ru.freedomminecraft.bot.link.code.LinkCodes;
+import ru.freedomminecraft.bot.privacy.PersonalData;
 import ru.freedomminecraft.bot.reply.Reply;
 import ru.freedomminecraft.bot.subscription.InMemorySubscriptionRepository;
 

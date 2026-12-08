@@ -1,4 +1,4 @@
-package ru.freedomminecraft.bot.dialog;
+package ru.freedomminecraft.bot.command.basic;
 
 import ru.freedomminecraft.bot.callback.CallbackContext;
 import ru.freedomminecraft.bot.callback.CallbackHandler;
@@ -6,6 +6,7 @@ import ru.freedomminecraft.bot.callback.CallbackResult;
 import ru.freedomminecraft.bot.command.Command;
 import ru.freedomminecraft.bot.command.CommandContext;
 import ru.freedomminecraft.bot.command.CommandGroup;
+import ru.freedomminecraft.bot.dialog.DialogSessions;
 import ru.freedomminecraft.bot.reply.InlineButton;
 import ru.freedomminecraft.bot.reply.Reply;
 

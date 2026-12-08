@@ -1,4 +1,4 @@
-package ru.freedomminecraft.bot.consent;
+package ru.freedomminecraft.bot.command.privacy;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -14,6 +14,8 @@ import ru.freedomminecraft.bot.command.CommandRegistry;
 import ru.freedomminecraft.bot.command.MenuSection;
 import ru.freedomminecraft.bot.command.TestContext;
 import ru.freedomminecraft.bot.command.basic.HelpCommand;
+import ru.freedomminecraft.bot.consent.ConsentRepository;
+import ru.freedomminecraft.bot.consent.InMemoryConsentRepository;
 import ru.freedomminecraft.bot.reply.InlineButton;
 import ru.freedomminecraft.bot.reply.Reply;
 

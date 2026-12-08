@@ -1,4 +1,4 @@
-package ru.freedomminecraft.bot.subscription;
+package ru.freedomminecraft.bot.command.news;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,6 +14,7 @@ import ru.freedomminecraft.bot.news.NewsCategory;
 import ru.freedomminecraft.bot.reply.InlineButton;
 import ru.freedomminecraft.bot.reply.InlineKeyboard;
 import ru.freedomminecraft.bot.reply.Reply;
+import ru.freedomminecraft.bot.subscription.SubscriptionRepository;
 
 public class SubscriptionMenu implements CallbackHandler {
     static final String ON = "✅ ";
