@@ -58,6 +58,10 @@ import ru.freedomminecraft.bot.link.LinkRepository;
 import ru.freedomminecraft.bot.link.AccountLinking;
 import ru.freedomminecraft.bot.link.AttemptLimiter;
 import ru.freedomminecraft.bot.telegram.TelegramMessageSender;
+import ru.freedomminecraft.bot.consent.ConsentCommand;
+import ru.freedomminecraft.bot.consent.ConsentRepository;
+import ru.freedomminecraft.bot.consent.InMemoryConsentRepository;
+import ru.freedomminecraft.bot.consent.JdbcConsentRepository;
 
 public class Main {
     private static final Logger log = LoggerFactory.getLogger(Main.class);
@@ -69,6 +73,7 @@ public class Main {
         Optional<Connection> database = openDatabase(config);
         SubscriptionRepository subscriptions = openSubscriptions(database);
         LinkRepository links = openLinks(database);
+        ConsentRepository consents = openConsents(database);
         Clock clock = Clock.systemUTC();
         LinkCodes codes = new LinkCodes(openLinkCodes(database), new LinkCodeGenerator(), clock);
 
@@ -78,6 +83,7 @@ public class Main {
         SubscriptionMenu subscriptionMenu = new SubscriptionMenu(subscriptions);
         DialogSessions dialogs = new DialogSessions();
         CancelCommand cancel = new CancelCommand(dialogs);
+        ConsentCommand consent = new ConsentCommand(consents, clock);
 
         CommandRegistry registry = new CommandRegistry();
         MainMenu mainMenu = new MainMenu(registry);
@@ -87,7 +93,8 @@ public class Main {
         registry.register(new AboutCommand());
         registry.register(new SubscribeCommand(subscriptionMenu));
         registry.register(cancel);
-        registry.register(new LinkCommand(links, codes, dialogs));
+        registry.register(consent);
+        registry.register(new LinkCommand(links, codes, dialogs, consents));
         registry.register(new AdminsCommand(info.admins(), info.support()));
         registry.register(new EventorsCommand(info.eventors()));
         registry.register(new MediaCommand(info.media()));
@@ -105,6 +112,7 @@ public class Main {
         callbacks.register(mainMenu);
         callbacks.register(cancel);
         callbacks.register(linking);
+        callbacks.register(consent);
         Optional<NewsChannel> news = openNewsChannel(config, subscriptions, client);
 
         TelegramBotsLongPollingApplication application = new TelegramBotsLongPollingApplication();
@@ -137,6 +145,14 @@ public class Main {
             return new InMemoryLinkRepository();
         }
         return new JdbcLinkRepository(database.get());
+    }
+
+
+    private static ConsentRepository openConsents(Optional<Connection> database) {
+        if (database.isEmpty()) {
+            return new InMemoryConsentRepository();
+        }
+        return new JdbcConsentRepository(database.get());
     }
 
     private static LinkCodeRepository openLinkCodes(Optional<Connection> database) {

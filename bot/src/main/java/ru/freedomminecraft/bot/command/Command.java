@@ -2,7 +2,6 @@ package ru.freedomminecraft.bot.command;
 
 import ru.freedomminecraft.bot.reply.Reply;
 
-import java.awt.*;
 import java.util.Optional;
 
 public interface Command {
