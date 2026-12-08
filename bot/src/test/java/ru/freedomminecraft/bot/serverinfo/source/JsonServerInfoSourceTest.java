@@ -1,4 +1,4 @@
-package ru.freedomminecraft.bot.serverinfo;
+package ru.freedomminecraft.bot.serverinfo.source;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -6,6 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import org.junit.jupiter.api.Test;
+import ru.freedomminecraft.bot.serverinfo.ServerInfo;
+import ru.freedomminecraft.bot.serverinfo.StaffGroup;
+import ru.freedomminecraft.bot.serverinfo.TeamMember;
 
 class JsonServerInfoSourceTest {
 

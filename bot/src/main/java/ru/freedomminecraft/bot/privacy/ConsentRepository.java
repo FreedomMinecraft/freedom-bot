@@ -1,4 +1,4 @@
-package ru.freedomminecraft.bot.consent;
+package ru.freedomminecraft.bot.privacy;
 
 import java.time.Instant;
 

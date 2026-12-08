@@ -9,8 +9,8 @@ import org.junit.jupiter.api.Test;
 
 import ru.freedomminecraft.bot.command.TestContext;
 import ru.freedomminecraft.bot.command.privacy.ConsentCommand;
-import ru.freedomminecraft.bot.consent.ConsentRepository;
-import ru.freedomminecraft.bot.consent.InMemoryConsentRepository;
+import ru.freedomminecraft.bot.privacy.ConsentRepository;
+import ru.freedomminecraft.bot.privacy.InMemoryConsentRepository;
 import ru.freedomminecraft.bot.command.basic.CancelCommand;
 import ru.freedomminecraft.bot.dialog.DialogSessions;
 import ru.freedomminecraft.bot.link.MutableClock;

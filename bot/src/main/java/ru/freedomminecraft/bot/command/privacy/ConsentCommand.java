@@ -11,7 +11,7 @@ import ru.freedomminecraft.bot.command.Command;
 import ru.freedomminecraft.bot.command.CommandContext;
 import ru.freedomminecraft.bot.command.CommandGroup;
 import ru.freedomminecraft.bot.command.MenuSection;
-import ru.freedomminecraft.bot.consent.ConsentRepository;
+import ru.freedomminecraft.bot.privacy.ConsentRepository;
 import ru.freedomminecraft.bot.format.Emoji;
 import ru.freedomminecraft.bot.format.Html;
 import ru.freedomminecraft.bot.reply.InlineButton;

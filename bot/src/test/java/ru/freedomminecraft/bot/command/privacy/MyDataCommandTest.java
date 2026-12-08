@@ -12,7 +12,7 @@ import ru.freedomminecraft.bot.command.CommandRegistry;
 import ru.freedomminecraft.bot.command.MenuSection;
 import ru.freedomminecraft.bot.command.TestContext;
 import ru.freedomminecraft.bot.command.basic.HelpCommand;
-import ru.freedomminecraft.bot.consent.InMemoryConsentRepository;
+import ru.freedomminecraft.bot.privacy.InMemoryConsentRepository;
 import ru.freedomminecraft.bot.dialog.DialogSessions;
 import ru.freedomminecraft.bot.link.code.InMemoryLinkCodeRepository;
 import ru.freedomminecraft.bot.link.account.InMemoryLinkRepository;

@@ -1,4 +1,4 @@
-package ru.freedomminecraft.bot.serverinfo;
+package ru.freedomminecraft.bot.serverinfo.source;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -7,6 +7,7 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import ru.freedomminecraft.bot.serverinfo.ServerInfo;
 
 public class FileServerInfoSource implements ServerInfoSource {
     private final ObjectMapper mapper = new ObjectMapper();

@@ -1,4 +1,4 @@
-package ru.freedomminecraft.bot.consent;
+package ru.freedomminecraft.bot.privacy;
 
 public class InMemoryConsentRepositoryTest extends ConsentRepositoryContractTest {
     @Override

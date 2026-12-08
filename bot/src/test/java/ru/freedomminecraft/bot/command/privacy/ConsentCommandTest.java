@@ -14,8 +14,8 @@ import ru.freedomminecraft.bot.command.CommandRegistry;
 import ru.freedomminecraft.bot.command.MenuSection;
 import ru.freedomminecraft.bot.command.TestContext;
 import ru.freedomminecraft.bot.command.basic.HelpCommand;
-import ru.freedomminecraft.bot.consent.ConsentRepository;
-import ru.freedomminecraft.bot.consent.InMemoryConsentRepository;
+import ru.freedomminecraft.bot.privacy.ConsentRepository;
+import ru.freedomminecraft.bot.privacy.InMemoryConsentRepository;
 import ru.freedomminecraft.bot.reply.InlineButton;
 import ru.freedomminecraft.bot.reply.Reply;
 

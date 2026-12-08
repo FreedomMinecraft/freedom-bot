@@ -7,7 +7,7 @@ import ru.freedomminecraft.bot.command.Command;
 import ru.freedomminecraft.bot.command.CommandContext;
 import ru.freedomminecraft.bot.command.CommandGroup;
 import ru.freedomminecraft.bot.command.privacy.ConsentCommand;
-import ru.freedomminecraft.bot.consent.ConsentRepository;
+import ru.freedomminecraft.bot.privacy.ConsentRepository;
 import ru.freedomminecraft.bot.command.basic.CancelCommand;
 import ru.freedomminecraft.bot.dialog.DialogSessions;
 import ru.freedomminecraft.bot.format.Html;

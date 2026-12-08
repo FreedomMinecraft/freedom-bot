@@ -1,4 +1,4 @@
-package ru.freedomminecraft.bot.serverinfo;
+package ru.freedomminecraft.bot.serverinfo.source;
 
 import java.nio.file.Path;
 import java.util.Map;

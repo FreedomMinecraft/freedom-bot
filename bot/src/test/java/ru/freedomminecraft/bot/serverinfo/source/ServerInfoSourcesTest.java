@@ -1,4 +1,4 @@
-package ru.freedomminecraft.bot.serverinfo;
+package ru.freedomminecraft.bot.serverinfo.source;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;

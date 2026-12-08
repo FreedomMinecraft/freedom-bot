@@ -1,4 +1,4 @@
-package ru.freedomminecraft.bot.serverinfo;
+package ru.freedomminecraft.bot.serverinfo.source;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -10,6 +10,7 @@ import java.nio.file.Path;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import ru.freedomminecraft.bot.serverinfo.ServerInfo;
 
 class FileServerInfoSourceTest {
     private static final String VALID_JSON = """
