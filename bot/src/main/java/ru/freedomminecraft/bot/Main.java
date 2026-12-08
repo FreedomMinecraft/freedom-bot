@@ -54,6 +54,7 @@ import ru.freedomminecraft.bot.link.LinkCodeGenerator;
 import ru.freedomminecraft.bot.link.LinkCodeRepository;
 import ru.freedomminecraft.bot.link.LinkCodes;
 import ru.freedomminecraft.bot.link.LinkCommand;
+import ru.freedomminecraft.bot.link.MeCommand;
 import ru.freedomminecraft.bot.link.LinkRepository;
 import ru.freedomminecraft.bot.link.AccountLinking;
 import ru.freedomminecraft.bot.link.AttemptLimiter;
@@ -90,6 +91,7 @@ public class Main {
         ConsentCommand consent = new ConsentCommand(consents, clock);
         PersonalData personalData = new PersonalData(consents, subscriptions, links, codes, dialogs);
         DeleteDataCommand deleteData = new DeleteDataCommand(personalData);
+        MeCommand me = new MeCommand(links);
 
         CommandRegistry registry = new CommandRegistry();
         MainMenu mainMenu = new MainMenu(registry);
@@ -101,6 +103,7 @@ public class Main {
         registry.register(cancel);
         registry.register(consent);
         registry.register(new LinkCommand(links, codes, dialogs, consents));
+        registry.register(me);
         registry.register(new MyDataCommand(personalData));
         registry.register(deleteData);
         registry.register(new AdminsCommand(info.admins(), info.support()));
@@ -121,6 +124,7 @@ public class Main {
         callbacks.register(mainMenu);
         callbacks.register(cancel);
         callbacks.register(linking);
+        callbacks.register(me);
         callbacks.register(consent);
         callbacks.register(deleteData);
         Optional<NewsChannel> news = openNewsChannel(config, subscriptions, client);
