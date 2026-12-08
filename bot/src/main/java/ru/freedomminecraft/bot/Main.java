@@ -58,6 +58,7 @@ import ru.freedomminecraft.bot.link.LinkRepository;
 import ru.freedomminecraft.bot.link.AccountLinking;
 import ru.freedomminecraft.bot.link.AttemptLimiter;
 import ru.freedomminecraft.bot.telegram.TelegramMessageSender;
+import ru.freedomminecraft.bot.telegram.TelegramCommandHints;
 import ru.freedomminecraft.bot.consent.ConsentCommand;
 import ru.freedomminecraft.bot.consent.ConsentRepository;
 import ru.freedomminecraft.bot.consent.InMemoryConsentRepository;
@@ -111,6 +112,7 @@ public class Main {
 
         CommandDispatcher dispatcher = new CommandDispatcher(new CommandParser(), registry, dialogs);
         TelegramClient client = new OkHttpTelegramClient(config.token());
+        new TelegramCommandHints(client).publish(CommandHint.from(registry));
         AccountLinking linking = new AccountLinking(links, codes, dialogs,
             new TelegramMessageSender(client), clock, new AttemptLimiter(clock));
 
