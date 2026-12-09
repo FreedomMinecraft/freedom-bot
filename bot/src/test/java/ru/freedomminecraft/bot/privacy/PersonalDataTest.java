@@ -8,18 +8,15 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
-import ru.freedomminecraft.bot.consent.ConsentRepository;
-import ru.freedomminecraft.bot.consent.InMemoryConsentRepository;
 import ru.freedomminecraft.bot.dialog.Dialog;
 import ru.freedomminecraft.bot.dialog.DialogSessions;
-import ru.freedomminecraft.bot.link.AccountLink;
-import ru.freedomminecraft.bot.link.InMemoryLinkCodeRepository;
-import ru.freedomminecraft.bot.link.InMemoryLinkRepository;
-import ru.freedomminecraft.bot.link.LinkCodeGenerator;
-import ru.freedomminecraft.bot.link.LinkCodes;
-import ru.freedomminecraft.bot.link.LinkRepository;
-import ru.freedomminecraft.bot.link.PendingCode;
+import ru.freedomminecraft.bot.link.account.AccountLink;
+import ru.freedomminecraft.bot.link.code.InMemoryLinkCodeRepository;
+import ru.freedomminecraft.bot.link.account.InMemoryLinkRepository;
+import ru.freedomminecraft.bot.link.code.LinkCodeGenerator;
+import ru.freedomminecraft.bot.link.code.LinkCodes;
+import ru.freedomminecraft.bot.link.account.LinkRepository;
+import ru.freedomminecraft.bot.link.code.PendingCode;
 import ru.freedomminecraft.bot.news.NewsCategory;
 import ru.freedomminecraft.bot.reply.Reply;
 import ru.freedomminecraft.bot.subscription.InMemorySubscriptionRepository;

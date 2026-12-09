@@ -5,14 +5,13 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
-import ru.freedomminecraft.bot.consent.ConsentCommand;
-import ru.freedomminecraft.bot.consent.ConsentRepository;
+import ru.freedomminecraft.bot.command.privacy.ConsentCommand;
 import ru.freedomminecraft.bot.dialog.DialogSessions;
 import ru.freedomminecraft.bot.format.Emoji;
 import ru.freedomminecraft.bot.format.Html;
-import ru.freedomminecraft.bot.link.AccountLink;
-import ru.freedomminecraft.bot.link.LinkCodes;
-import ru.freedomminecraft.bot.link.LinkRepository;
+import ru.freedomminecraft.bot.link.account.AccountLink;
+import ru.freedomminecraft.bot.link.code.LinkCodes;
+import ru.freedomminecraft.bot.link.account.LinkRepository;
 import ru.freedomminecraft.bot.news.NewsCategory;
 import ru.freedomminecraft.bot.subscription.SubscriptionRepository;
 

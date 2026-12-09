@@ -1,0 +1,52 @@
+package ru.freedomminecraft.bot.command.privacy;
+
+import java.util.List;
+import java.util.Optional;
+
+import ru.freedomminecraft.bot.command.Command;
+import ru.freedomminecraft.bot.command.CommandContext;
+import ru.freedomminecraft.bot.command.CommandGroup;
+import ru.freedomminecraft.bot.command.MenuSection;
+import ru.freedomminecraft.bot.format.Emoji;
+import ru.freedomminecraft.bot.privacy.PersonalData;
+import ru.freedomminecraft.bot.reply.InlineKeyboard;
+import ru.freedomminecraft.bot.reply.Reply;
+
+public class MyDataCommand implements Command {
+    private final PersonalData personalData;
+
+    public MyDataCommand(PersonalData personalData) {
+        this.personalData = personalData;
+    }
+
+    @Override
+    public String name() {
+        return "mydata";
+    }
+
+    @Override
+    public String description() {
+        return "Какие данные о вас хранит бот";
+    }
+
+    @Override
+    public CommandGroup group() {
+        return CommandGroup.BASIC;
+    }
+
+    @Override
+    public Optional<String> button() {
+        return Optional.of(Emoji.BOOK.plain() + " Мои данные");
+    }
+
+    @Override
+    public MenuSection section() {
+        return MenuSection.ACCOUNT;
+    }
+
+    @Override
+    public Reply execute(CommandContext context) {
+        InlineKeyboard keyboard = new InlineKeyboard(List.of(List.of(DeleteDataCommand.askButton())));
+        return Reply.withKeyboard(personalData.describe(context.userId()), keyboard);
+    }
+}

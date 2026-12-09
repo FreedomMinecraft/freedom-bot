@@ -4,6 +4,7 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import ru.freedomminecraft.bot.testutil.RecordingDialog;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -43,7 +44,7 @@ class DialogSessionsTest {
         dialogs.moveTo(ALICE, second);
 
         assertEquals(Optional.of(second), dialogs.current(ALICE));
-        assertFalse(first.cancelled);
+        assertFalse(first.isCancelled());
     }
 
     @Test
@@ -54,7 +55,7 @@ class DialogSessionsTest {
         dialogs.finish(ALICE);
 
         assertTrue(dialogs.current(ALICE).isEmpty());
-        assertFalse(step.cancelled);
+        assertFalse(step.isCancelled());
     }
 
     @Test
@@ -65,7 +66,7 @@ class DialogSessionsTest {
         assertTrue(dialogs.cancel(ALICE));
 
         assertTrue(dialogs.current(ALICE).isEmpty());
-        assertTrue(step.cancelled);
+        assertTrue(step.isCancelled());
     }
 
     @Test

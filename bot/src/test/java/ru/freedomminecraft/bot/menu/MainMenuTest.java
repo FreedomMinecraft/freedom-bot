@@ -20,7 +20,7 @@ import ru.freedomminecraft.bot.news.NewsCategory;
 import ru.freedomminecraft.bot.reply.InlineButton;
 import ru.freedomminecraft.bot.reply.Reply;
 import ru.freedomminecraft.bot.subscription.InMemorySubscriptionRepository;
-import ru.freedomminecraft.bot.subscription.SubscriptionMenu;
+import ru.freedomminecraft.bot.command.news.SubscriptionMenu;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
