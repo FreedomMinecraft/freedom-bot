@@ -21,6 +21,8 @@ import ru.freedomminecraft.bot.news.NewsCategory;
 import ru.freedomminecraft.bot.reply.Reply;
 import ru.freedomminecraft.bot.subscription.InMemorySubscriptionRepository;
 import ru.freedomminecraft.bot.subscription.SubscriptionRepository;
+import ru.freedomminecraft.bot.twofactor.InMemoryTrustedIpRepository;
+import ru.freedomminecraft.bot.twofactor.TrustedIpRepository;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -37,6 +39,7 @@ public class PersonalDataTest {
     private LinkCodes codes;
     private DialogSessions dialogs;
     private PersonalData personalData;
+    private TrustedIpRepository trustedIps;
 
     @BeforeEach
     void setUp() {
@@ -46,7 +49,8 @@ public class PersonalDataTest {
         codes = new LinkCodes(new InMemoryLinkCodeRepository(), new LinkCodeGenerator(new Random(5)),
             Clock.fixed(NOW, ZoneOffset.UTC));
         dialogs = new DialogSessions();
-        personalData = new PersonalData(consents, subscriptions, links, codes, dialogs);
+        trustedIps = new InMemoryTrustedIpRepository();
+        personalData = new PersonalData(consents, subscriptions, links, codes, dialogs, trustedIps);
     }
 
     private void fillData(long userId) {
@@ -134,5 +138,33 @@ public class PersonalDataTest {
         personalData.deleteAll(USER);
 
         assertFalse(consents.hasConsent(USER));
+    }
+
+    @Test
+    void describeShowsOnlyOwnTrustedIps() {
+        trustedIps.remember(USER, STEVE, "192.0.2.10");
+        trustedIps.remember(OTHER, STEVE, "192.0.2.20");
+
+        String text = personalData.describe(USER);
+
+        assertTrue(text.contains("Подтверждённые IP"));
+        assertTrue(text.contains("192.0.2.10"));
+        assertFalse(text.contains("192.0.2.20"));
+    }
+
+    @Test
+    void describeWithoutTrustedIpsShowsNone() {
+        assertTrue(personalData.describe(USER).contains("Подтверждённые IP: нет"));
+    }
+
+    @Test
+    void deleteAllRemovesTrustedIpsEvenWithoutLink() {
+        trustedIps.remember(USER, STEVE, "192.0.2.10");
+        trustedIps.remember(OTHER, STEVE, "192.0.2.20");
+
+        personalData.deleteAll(USER);
+
+        assertTrue(trustedIps.findByUser(USER).isEmpty());
+        assertTrue(trustedIps.isTrusted(OTHER, STEVE, "192.0.2.20"));
     }
 }

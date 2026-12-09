@@ -14,6 +14,7 @@ import ru.freedomminecraft.bot.link.code.LinkCodes;
 import ru.freedomminecraft.bot.link.account.LinkRepository;
 import ru.freedomminecraft.bot.news.NewsCategory;
 import ru.freedomminecraft.bot.subscription.SubscriptionRepository;
+import ru.freedomminecraft.bot.twofactor.TrustedIpRepository;
 
 public class PersonalData {
     private final ConsentRepository consents;
@@ -21,14 +22,16 @@ public class PersonalData {
     private final LinkRepository links;
     private final LinkCodes codes;
     private final DialogSessions dialogs;
+    private final TrustedIpRepository trustedIps;
 
     public PersonalData(ConsentRepository consents, SubscriptionRepository subscriptions,
-                        LinkRepository links, LinkCodes codes, DialogSessions dialogs) {
+                        LinkRepository links, LinkCodes codes, DialogSessions dialogs, TrustedIpRepository trustedIps) {
         this.consents = consents;
         this.subscriptions = subscriptions;
         this.links = links;
         this.codes = codes;
         this.dialogs = dialogs;
+        this.trustedIps = trustedIps;
     }
 
     public String describe(long userId) {
@@ -36,13 +39,15 @@ public class PersonalData {
             + Html.BULLET + "Telegram id: " + Html.code(String.valueOf(userId)) + "\n"
             + Html.BULLET + "Согласие на обработку: " + (consents.hasConsent(userId) ? "дано" : "не дано") + "\n"
             + Html.BULLET + "Подписки: " + subscriptionsText(userId) + "\n"
-            + Html.BULLET + "Игровой аккаунт: " + linkText(userId) + "\n\n"
+            + Html.BULLET + "Игровой аккаунт: " + linkText(userId) + "\n"
+            + Html.BULLET + "Подтверждённые IP: " + trustedIpsText(userId) + "\n\n"
             + "Подробно: " + Html.link("политика обработки данных", ConsentCommand.POLICY_URL);
     }
 
     public void deleteAll(long userId) {
         dialogs.cancel(userId);
         codes.discard(userId);
+        trustedIps.deleteByUser(userId);
         links.unlink(userId);
         for (NewsCategory category : subscriptions.categoriesOf(userId)) {
             subscriptions.unsubscribe(userId, category);
@@ -70,5 +75,17 @@ public class PersonalData {
             return "не привязан";
         }
         return Html.bold(link.get().nick()) + " (UUID " + Html.code(link.get().playerId().toString()) + ")";
+    }
+
+    private String trustedIpsText(long userId) {
+        List<String> ips = trustedIps.findByUser(userId);
+        if (ips.isEmpty()) {
+            return "нет";
+        }
+        List<String> formatted = new ArrayList<>();
+        for (String ip : ips) {
+            formatted.add(Html.code(ip));
+        }
+        return String.join(", ", formatted);
     }
 }

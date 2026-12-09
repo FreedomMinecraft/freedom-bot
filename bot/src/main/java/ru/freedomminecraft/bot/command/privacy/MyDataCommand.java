@@ -46,6 +46,9 @@ public class MyDataCommand implements Command {
 
     @Override
     public Reply execute(CommandContext context) {
+        if (context.chatId() != context.userId()){
+            return Reply.of("Откройте /mydata в личном чате с ботом.");
+        }
         InlineKeyboard keyboard = new InlineKeyboard(List.of(List.of(DeleteDataCommand.askButton())));
         return Reply.withKeyboard(personalData.describe(context.userId()), keyboard);
     }

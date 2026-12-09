@@ -14,6 +14,7 @@ import ru.freedomminecraft.bot.callback.CallbackContext;
 import ru.freedomminecraft.bot.callback.CallbackDispatcher;
 import ru.freedomminecraft.bot.callback.CallbackResult;
 import ru.freedomminecraft.bot.command.TestContext;
+import ru.freedomminecraft.bot.command.CommandContext;
 import ru.freedomminecraft.bot.privacy.ConsentRepository;
 import ru.freedomminecraft.bot.privacy.InMemoryConsentRepository;
 import ru.freedomminecraft.bot.dialog.DialogSessions;
@@ -27,6 +28,7 @@ import ru.freedomminecraft.bot.privacy.PersonalData;
 import ru.freedomminecraft.bot.reply.InlineButton;
 import ru.freedomminecraft.bot.reply.Reply;
 import ru.freedomminecraft.bot.subscription.InMemorySubscriptionRepository;
+import ru.freedomminecraft.bot.twofactor.InMemoryTrustedIpRepository;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -39,6 +41,7 @@ public class DeleteDataCommandTest {
     private ConsentRepository consents;
     private LinkRepository links;
     private DeleteDataCommand command;
+    private InMemoryTrustedIpRepository trustedIps;
 
     @BeforeEach
     void setUp() {
@@ -46,21 +49,24 @@ public class DeleteDataCommandTest {
         links = new InMemoryLinkRepository();
         LinkCodes codes = new LinkCodes(new InMemoryLinkCodeRepository(), new LinkCodeGenerator(new Random(5)),
             Clock.fixed(NOW, ZoneOffset.UTC));
+        trustedIps = new InMemoryTrustedIpRepository();
         PersonalData personalData = new PersonalData(consents, new InMemorySubscriptionRepository(),
-            links, codes, new DialogSessions());
+            links, codes, new DialogSessions(), trustedIps);
         command = new DeleteDataCommand(personalData);
 
         consents.give(USER, NOW);
         links.save(new AccountLink(USER, UUID.randomUUID(), "Steve", NOW));
+        trustedIps.remember(USER, links.findByUser(USER).orElseThrow().playerId(), "192.0.2.10");
     }
 
     private CallbackResult press(String payload) {
-        return command.handle(new CallbackContext(TestContext.CHAT_ID, USER, 300, payload));
+        return command.handle(new CallbackContext(
+            USER, USER, 300, payload));
     }
 
     @Test
     void commandAsksForConfirmation() {
-        Reply reply = command.execute(TestContext.of(""));
+        Reply reply = command.execute(new CommandContext(USER, USER, ""));
 
         List<InlineButton> buttons = reply.keyboard().orElseThrow().rows().get(0);
         assertEquals(DeleteDataCommand.QUESTION, reply.text());
@@ -70,9 +76,10 @@ public class DeleteDataCommandTest {
 
     @Test
     void commandItselfDeletesNothing() {
-        command.execute(TestContext.of(""));
+        command.execute(new CommandContext(USER, USER, ""));
 
         assertTrue(consents.hasConsent(USER));
+        assertFalse(trustedIps.findByUser(USER).isEmpty());
     }
 
     @Test
@@ -90,6 +97,7 @@ public class DeleteDataCommandTest {
         assertEquals(DeleteDataCommand.DELETED, result.update().orElseThrow().text());
         assertFalse(consents.hasConsent(USER));
         assertTrue(links.findByUser(USER).isEmpty());
+        assertTrue(trustedIps.findByUser(USER).isEmpty());
     }
 
     @Test
@@ -99,6 +107,7 @@ public class DeleteDataCommandTest {
         assertEquals(DeleteDataCommand.KEPT, result.update().orElseThrow().text());
         assertTrue(consents.hasConsent(USER));
         assertTrue(links.findByUser(USER).isPresent());
+        assertFalse(trustedIps.findByUser(USER).isEmpty());
     }
 
     @Test
@@ -114,9 +123,27 @@ public class DeleteDataCommandTest {
         CallbackDispatcher callbacks = new CallbackDispatcher();
         callbacks.register(command);
 
-        callbacks.dispatch(TestContext.CHAT_ID, USER, 300, DeleteDataCommand.askButton().callbackData());
-        callbacks.dispatch(TestContext.CHAT_ID, USER, 300, "deletedata:yes");
+        callbacks.dispatch(USER, USER, 300,
+            DeleteDataCommand.askButton().callbackData());
+        callbacks.dispatch(USER, USER, 300,
+            "deletedata:yes");
 
         assertFalse(consents.hasConsent(USER));
+    }
+
+    @Test
+    void groupChatCannotDeleteData() {
+        Reply reply = command.execute(new CommandContext(-100L, USER, ""));
+
+        assertEquals("Откройте /deletedata в личном чате с ботом.", reply.text());
+        assertFalse(trustedIps.findByUser(USER).isEmpty());
+    }
+
+    @Test
+    void oldGroupButtonCannotDeleteData() {
+        CallbackResult result = command.handle(new CallbackContext(-100L, USER, 300, "yes"));
+
+        assertTrue(result.notice().isPresent());
+        assertFalse(trustedIps.findByUser(USER).isEmpty());
     }
 }
