@@ -1,4 +1,4 @@
-package ru.freedomminecraft.common.api;
+package ru.freedomminecraft.common.api.login.status;
 
 /** Состояние запроса подверждения входа */
 public enum LoginStatus {

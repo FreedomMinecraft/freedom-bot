@@ -12,7 +12,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import ru.freedomminecraft.common.api.LinkResult;
+import ru.freedomminecraft.common.api.link.LinkResult;
 import ru.freedomminecraft.common.api.BotApi;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

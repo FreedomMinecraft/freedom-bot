@@ -1,4 +1,4 @@
-package ru.freedomminecraft.common.api;
+package ru.freedomminecraft.common.api.login;
 
 /** Ответ бота плагину на вход игрока */
 public enum LoginResult {

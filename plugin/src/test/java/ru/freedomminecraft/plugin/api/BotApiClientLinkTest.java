@@ -18,7 +18,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import ru.freedomminecraft.common.api.BotApi;
-import ru.freedomminecraft.common.api.LinkRequest;
+import ru.freedomminecraft.common.api.link.LinkRequest;
 
 class BotApiClientLinkTest {
 

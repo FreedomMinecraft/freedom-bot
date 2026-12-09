@@ -23,7 +23,7 @@ import ru.freedomminecraft.bot.reply.InlineButton;
 import ru.freedomminecraft.bot.reply.InlineKeyboard;
 import ru.freedomminecraft.bot.reply.MessageSender;
 import ru.freedomminecraft.bot.reply.Reply;
-import ru.freedomminecraft.common.api.LinkResult;
+import ru.freedomminecraft.common.api.link.LinkResult;
 
 /**
  * Вторая половина привязки: плагин прислал код, бот спрашивает владельца Telegram
