@@ -10,7 +10,13 @@ import java.util.logging.Logger;
 import java.util.UUID;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonParseException;
 
+import ru.freedomminecraft.common.api.login.LoginRequest;
+import ru.freedomminecraft.common.api.login.LoginResponse;
+import ru.freedomminecraft.common.api.login.LoginResult;
+import ru.freedomminecraft.common.api.login.status.LoginStatusRequest;
+import ru.freedomminecraft.common.api.login.status.LoginStatusResponse;
 import ru.freedomminecraft.common.api.link.LinkRequest;
 import ru.freedomminecraft.common.api.link.LinkResponse;
 import ru.freedomminecraft.common.api.BotApi;
@@ -20,6 +26,8 @@ public final class BotApiClient {
     private final HttpClient http;
     private final URI pingUri;
     private final URI linkUri;
+    private final URI loginUri;
+    private final URI loginStatusUri;
     private final Gson gson = new Gson();
     private final String apiKey;
     private final Duration timeout;
@@ -39,6 +47,8 @@ public final class BotApiClient {
         }
         this.pingUri = botUrl.resolve(BotApi.PING_PATH);
         this.linkUri = botUrl.resolve(BotApi.LINK_PATH);
+        this.loginUri = botUrl.resolve(BotApi.LOGIN_PATH);
+        this.loginStatusUri = botUrl.resolve(BotApi.LOGIN_STATUS_PATH);
         this.apiKey = apiKey.strip();
         this.timeout = timeout;
         this.log = log;
@@ -79,6 +89,22 @@ public final class BotApiClient {
             });
     }
 
+    public CompletableFuture<LoginResponse> login(UUID playerId, String ip) {
+        LoginRequest body = new LoginRequest(playerId.toString(), ip);
+
+        return postLoginRequest(loginUri, body, LoginResponse.class)
+            .thenApply(responce -> {
+                if (responce.result() == null) {
+                    throw new LoginApiException("В ответе на вход отсутствует result", false);
+                }
+                if (responce.result() == LoginResult.CONFIRM_SENT
+                    && (responce.requestId() == null || responce.requestId().isBlank())) {
+                    throw new LoginApiException("В ответе CONFIRM_SENT отсутствует requestId", false);
+                }
+                return responce;
+            });
+    }
+
     private LinkReply toLinkReply(HttpResponse<String> response) {
         int status = response.statusCode();
         if (status != 200) {
@@ -91,5 +117,57 @@ public final class BotApiClient {
             return LinkReply.UNAVAILABLE;
         }
         return LinkReply.from(parsed.result());
+    }
+
+    private <T> CompletableFuture<T> postLoginRequest(URI uri, Object body, Class<T> responseType) {
+        HttpRequest request = HttpRequest.newBuilder(uri)
+            .header(BotApi.KEY_HEADER, apiKey)
+            .header("Content-Type", "application/json")
+            .timeout(timeout)
+            .POST(HttpRequest.BodyPublishers.ofString(gson.toJson(body)))
+            .build();
+        return http.sendAsync(request, HttpResponse.BodyHandlers.ofString())
+            .exceptionally(error -> {
+                throw new LoginApiException("Не удалось связаться с ботом", true, error);
+            })
+            .thenApply(response -> {
+                int status = response.statusCode();
+                if (status != 200) {
+                    boolean temporarilyUnavailable = status == 429 || (status >= 500 && status < 600);
+                    throw new LoginApiException(
+                        "Бот ответил на " + uri.getPath() + " кодом HTTP " + status,
+                        temporarilyUnavailable
+                    );
+                }
+
+                try {
+                    T parsed = gson.fromJson(response.body(), responseType);
+                    if (parsed == null) {
+                        throw new LoginApiException("Бот вернул пустой JSON-ответ", false);
+                    }
+                    return parsed;
+                } catch (JsonParseException error) {
+                    throw new LoginApiException("Бот вернул некорректный JSON", false, error);
+                }
+            });
+    }
+
+    public static final class LoginApiException extends RuntimeException {
+        private final boolean temporarilyUnavailable;
+
+        private LoginApiException(String message, boolean temporarilyUnavailable) {
+            this(message, temporarilyUnavailable, null);
+        }
+
+        private LoginApiException(
+            String message, boolean temporarilyUnavailable, Throwable cause
+        ) {
+            super(message, cause);
+            this.temporarilyUnavailable = temporarilyUnavailable;
+        }
+
+        public boolean isTemporarilyUnavailable() {
+            return temporarilyUnavailable;
+        }
     }
 }
