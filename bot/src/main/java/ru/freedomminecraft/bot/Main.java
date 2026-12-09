@@ -67,6 +67,9 @@ import ru.freedomminecraft.bot.privacy.JdbcConsentRepository;
 import ru.freedomminecraft.bot.command.privacy.DeleteDataCommand;
 import ru.freedomminecraft.bot.command.privacy.MyDataCommand;
 import ru.freedomminecraft.bot.privacy.PersonalData;
+import ru.freedomminecraft.bot.twofactor.TrustedIpRepository;
+import ru.freedomminecraft.bot.twofactor.InMemoryTrustedIpRepository;
+import ru.freedomminecraft.bot.twofactor.JdbcTrustedIpRepository;
 
 public class Main {
     private static final Logger log = LoggerFactory.getLogger(Main.class);
@@ -79,6 +82,7 @@ public class Main {
         SubscriptionRepository subscriptions = openSubscriptions(database);
         LinkRepository links = openLinks(database);
         ConsentRepository consents = openConsents(database);
+        TrustedIpRepository trustedIps = openTrustedIps(database);
         Clock clock = Clock.systemUTC();
         LinkCodes codes = new LinkCodes(openLinkCodes(database), new LinkCodeGenerator(), clock);
 
@@ -89,7 +93,7 @@ public class Main {
         DialogSessions dialogs = new DialogSessions();
         CancelCommand cancel = new CancelCommand(dialogs);
         ConsentCommand consent = new ConsentCommand(consents, clock);
-        PersonalData personalData = new PersonalData(consents, subscriptions, links, codes, dialogs);
+        PersonalData personalData = new PersonalData(consents, subscriptions, links, codes, dialogs, trustedIps);
         DeleteDataCommand deleteData = new DeleteDataCommand(personalData);
         MeCommand me = new MeCommand(links);
 
@@ -167,6 +171,13 @@ public class Main {
             return new InMemoryConsentRepository();
         }
         return new JdbcConsentRepository(database.get());
+    }
+
+    private static TrustedIpRepository openTrustedIps(Optional<Connection> database){
+        if (database.isEmpty()){
+            return new InMemoryTrustedIpRepository();
+        }
+        return new JdbcTrustedIpRepository(database.get());
     }
 
     private static LinkCodeRepository openLinkCodes(Optional<Connection> database) {
