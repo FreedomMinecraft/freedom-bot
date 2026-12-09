@@ -1,4 +1,4 @@
-package ru.freedomminecraft.common.api;
+package ru.freedomminecraft.common.api.ping;
 
 public record PingResponse(String status) {
     public static PingResponse ok() {

@@ -1,6 +1,6 @@
 package ru.freedomminecraft.plugin.api;
 
-import ru.freedomminecraft.common.api.LinkResult;
+import ru.freedomminecraft.common.api.link.LinkResult;
 
 public enum LinkReply {
     CONFIRM_SENT("Подтвердите привязку в Telegram."),

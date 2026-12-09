@@ -11,8 +11,8 @@ import java.util.UUID;
 
 import com.google.gson.Gson;
 
-import ru.freedomminecraft.common.api.LinkRequest;
-import ru.freedomminecraft.common.api.LinkResponse;
+import ru.freedomminecraft.common.api.link.LinkRequest;
+import ru.freedomminecraft.common.api.link.LinkResponse;
 import ru.freedomminecraft.common.api.BotApi;
 
 public final class BotApiClient {

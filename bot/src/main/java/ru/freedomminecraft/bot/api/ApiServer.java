@@ -15,11 +15,11 @@ import org.slf4j.LoggerFactory;
 
 import ru.freedomminecraft.common.api.BotApi;
 import ru.freedomminecraft.common.api.ErrorResponse;
-import ru.freedomminecraft.common.api.PingResponse;
+import ru.freedomminecraft.common.api.ping.PingResponse;
 import ru.freedomminecraft.bot.link.LinkRequestHandler;
-import ru.freedomminecraft.common.api.LinkRequest;
-import ru.freedomminecraft.common.api.LinkResponse;
-import ru.freedomminecraft.common.api.LinkResult;
+import ru.freedomminecraft.common.api.link.LinkRequest;
+import ru.freedomminecraft.common.api.link.LinkResponse;
+import ru.freedomminecraft.common.api.link.LinkResult;
 
 public final class ApiServer {
 

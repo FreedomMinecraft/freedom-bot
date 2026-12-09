@@ -1,4 +1,4 @@
-package ru.freedomminecraft.common.api;
+package ru.freedomminecraft.common.api.link;
 
 /** Ответ бота плагину на попытку привязки (POST /api/link) */
 public enum LinkResult {

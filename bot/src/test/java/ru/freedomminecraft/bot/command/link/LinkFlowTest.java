@@ -24,7 +24,7 @@ import ru.freedomminecraft.bot.link.code.LinkCodeGenerator;
 import ru.freedomminecraft.bot.link.code.LinkCodes;
 import ru.freedomminecraft.bot.reply.InlineButton;
 import ru.freedomminecraft.bot.reply.Reply;
-import ru.freedomminecraft.common.api.LinkResult;
+import ru.freedomminecraft.common.api.link.LinkResult;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
