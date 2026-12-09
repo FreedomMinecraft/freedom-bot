@@ -9,6 +9,10 @@ public final class BotApi {
     public static final String PING_PATH = "/api/ping";
     /** Адрес привязки: плагин передаёт код, введённый игроком */
     public static final String LINK_PATH = "/api/link";
+    /** Адрес проверки входа: плагин сообщает, что игрок зашел на сервер с таким-то IP */
+    public static final String LOGIN_PATH = "/api/login";
+    /** Адрес статуса входа: плагин спрашивает, ответил ли игрок в Telegram */
+    public static final String LOGIN_STATUS_PATH = "/api/login/status";
 
     private BotApi(){}
 }
