@@ -11,8 +11,11 @@ import ru.freedomminecraft.plugin.api.PingResult;
 import ru.freedomminecraft.plugin.command.BotPingCommand;
 import ru.freedomminecraft.plugin.command.Cooldown;
 import ru.freedomminecraft.plugin.command.TgLinkCommand;
+import ru.freedomminecraft.plugin.login.LoginCheckService;
+import ru.freedomminecraft.plugin.login.LoginListener;
 
 public final class FreedomPlugin extends JavaPlugin{
+    private LoginCheckService loginChecks;
 
     @Override
     public void onEnable() {
@@ -21,6 +24,11 @@ public final class FreedomPlugin extends JavaPlugin{
 
         Optional<BotApiClient> client = createClient();
         client.ifPresent(this::checkConnection);
+
+        client.ifPresent(apiClient -> {
+            loginChecks = new LoginCheckService(this, apiClient);
+            getServer().getPluginManager().registerEvents(new LoginListener(loginChecks), this);
+        });
 
         Cooldown cooldown = new Cooldown(
             Duration.ofSeconds(getConfig().getInt("cooldown-seconds")), System::currentTimeMillis);
@@ -34,6 +42,9 @@ public final class FreedomPlugin extends JavaPlugin{
 
     @Override
     public void onDisable() {
+        if (loginChecks != null) {
+            loginChecks.clear();
+        }
         getLogger().info("Плагин выключен");
     }
 
