@@ -68,7 +68,12 @@ class BotApiClientLoginTest {
         assertEquals(LoginResult.CONFIRM_SENT, response.result());
         assertEquals("check-1", response.requestId());
         assertRequest(BotApi.LOGIN_PATH);
-        assertEquals(new LoginRequest(PLAYER.toString(), IP), gson.fromJson(received.body(), LoginRequest.class));
+        var sent = gson.fromJson(received.body(), LoginRequest.class);
+        assertEquals(PLAYER.toString(), sent.uuid());
+        assertEquals(IP, sent.ip());
+        assertTrue(sent.attemptOrder() > 0);
+        client.login(PLAYER, IP).join();
+        assertTrue(gson.fromJson(received.body(), LoginRequest.class).attemptOrder() > sent.attemptOrder());
     }
 
     @Test

@@ -126,7 +126,7 @@ public final class ApiServer {
             UUID playerId;
             try {
                 playerId = parseUuid(request.uuid());
-                if (isBlank(request.ip()) || request.ip().length() > 45
+                if (request.attemptOrder() <= 0 || isBlank(request.ip()) || request.ip().length() > 45
                     || !request.ip().matches("[0-9a-fA-F:.]+")) {
                     throw new IllegalArgumentException("invalid ip");
                 }
@@ -135,7 +135,12 @@ public final class ApiServer {
                 return;
             }
             try {
-                send(exchange, 200, login.requestWithId(playerId, request.ip()));
+                var result = login.requestWithId(playerId, request.ip(), request.attemptOrder());
+                if (result.isEmpty()) {
+                    send(exchange, 409, new ErrorResponse("stale login attempt"));
+                    return;
+                }
+                send(exchange, 200, result.get());
             } catch (RuntimeException e) {
                 log.error("Ошибка обработки входа", e);
                 send(exchange, 500, new ErrorResponse("internal error"));

@@ -61,10 +61,13 @@ class LoginApiTest {
             assertEquals(first, requestLogin(server, PLAYER, "203.0.113.7"));
             assertEquals(1, messages.size());
 
+            long delayedOrder = ++nextOrder;
             LoginResponse second = requestLogin(server, PLAYER, "203.0.113.8");
             assertEquals(LoginResult.CONFIRM_SENT, second.result());
             assertNotNull(second.requestId());
             assertNotEquals(first.requestId(), second.requestId());
+            var delayed = new LoginRequest(PLAYER.toString(), "203.0.113.7", delayedOrder);
+            assertEquals(409, post(server, BotApi.LOGIN_PATH, json.writeValueAsString(delayed)).statusCode());
             assertEquals(2, messages.size());
 
             assertEquals(LoginStatus.EXPIRED, status(server, PLAYER, first.requestId()));
@@ -90,8 +93,10 @@ class LoginApiTest {
         }
     }
 
+    private long nextOrder = 100;
+
     private LoginResponse requestLogin(ApiServer server, UUID player, String ip) throws Exception {
-        var response = post(server, BotApi.LOGIN_PATH, json.writeValueAsString(new LoginRequest(player.toString(), ip)));
+        var response = post(server, BotApi.LOGIN_PATH, json.writeValueAsString(new LoginRequest(player.toString(), ip, ++nextOrder)));
         assertEquals(200, response.statusCode());
         return json.readValue(response.body(), LoginResponse.class);
     }

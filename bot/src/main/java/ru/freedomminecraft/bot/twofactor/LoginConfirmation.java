@@ -37,12 +37,19 @@ public class LoginConfirmation implements CallbackHandler {
     }
 
     public synchronized LoginResponse requestWithId(UUID playerId, String ip) {
+        return requestWithId(playerId, ip, 0).orElseThrow();
+    }
+
+    public synchronized java.util.Optional<LoginResponse> requestWithId(UUID playerId, String ip, long order) {
         AccountLink link = links.findByPlayer(playerId).orElse(null);
         if (link == null) {
-            return new LoginResponse(LoginResult.NOT_LINKED, null);
+            return java.util.Optional.of(new LoginResponse(LoginResult.NOT_LINKED, null));
         }
         if (!consents.hasConsent(link.userId())) {
             throw new IllegalStateException("Нет действующего согласия");
+        }
+        if (order != 0 && !attempts.acceptOrder(playerId, link.userId(), order)) {
+            return java.util.Optional.empty();
         }
         Instant now = clock.instant();
         LoginAttempt previous = attempts.findByPlayer(playerId).orElse(null);
@@ -50,11 +57,11 @@ public class LoginConfirmation implements CallbackHandler {
             if (previous != null && previous.statusAt(now) == LoginStatus.PENDING) {
                 attempts.save(previous.withStatus(LoginStatus.EXPIRED));
             }
-            return new LoginResponse(LoginResult.KNOWN_IP, null);
+            return java.util.Optional.of(new LoginResponse(LoginResult.KNOWN_IP, null));
         }
         if (previous != null && previous.userId() == link.userId()
             && previous.ip().equals(ip) && previous.statusAt(now) == LoginStatus.PENDING) {
-            return new LoginResponse(LoginResult.CONFIRM_SENT, previous.requestId().toString());
+            return java.util.Optional.of(new LoginResponse(LoginResult.CONFIRM_SENT, previous.requestId().toString()));
         }
         LoginAttempt attempt = new LoginAttempt(UUID.randomUUID(), playerId, link.userId(),
             ip, now, LoginStatus.PENDING);
@@ -65,7 +72,7 @@ public class LoginConfirmation implements CallbackHandler {
             attempts.save(attempt.withStatus(LoginStatus.EXPIRED));
             throw e;
         }
-        return new LoginResponse(LoginResult.CONFIRM_SENT, attempt.requestId().toString());
+        return java.util.Optional.of(new LoginResponse(LoginResult.CONFIRM_SENT, attempt.requestId().toString()));
     }
 
     public synchronized LoginStatus status(UUID playerId) {
