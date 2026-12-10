@@ -24,6 +24,8 @@ import ru.freedomminecraft.bot.privacy.PersonalData;
 import ru.freedomminecraft.bot.reply.Reply;
 import ru.freedomminecraft.bot.subscription.InMemorySubscriptionRepository;
 import ru.freedomminecraft.bot.twofactor.InMemoryTrustedIpRepository;
+import ru.freedomminecraft.bot.twofactor.LoginConfirmation;
+import ru.freedomminecraft.bot.twofactor.InMemoryLoginAttemptRepository;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -35,11 +37,28 @@ public class MyDataCommandTest {
 
     @BeforeEach
     void setUp() {
-        LinkCodes codes = new LinkCodes(new InMemoryLinkCodeRepository(), new LinkCodeGenerator(new Random(5)),
-            Clock.fixed(Instant.parse("2026-12-08T10:00:00Z"), ZoneOffset.UTC));
+        Clock clock = Clock.fixed(
+            Instant.parse("2026-12-08T10:00:00Z"),
+            ZoneOffset.UTC);
+
+        LinkCodes codes = new LinkCodes(
+            new InMemoryLinkCodeRepository(),
+            new LinkCodeGenerator(new Random(5)), clock);
+
         trustedIps = new InMemoryTrustedIpRepository();
-        personalData = new PersonalData(new InMemoryConsentRepository(), new InMemorySubscriptionRepository(),
-            new InMemoryLinkRepository(), codes, new DialogSessions(), trustedIps);
+
+        var consents = new InMemoryConsentRepository();
+        var links = new InMemoryLinkRepository();
+
+        var login = new LoginConfirmation(
+            links, consents, trustedIps,
+            new InMemoryLoginAttemptRepository(),
+            (chat, reply) -> {}, clock);
+
+        personalData = new PersonalData(
+            consents, new InMemorySubscriptionRepository(),
+            links, codes, new DialogSessions(), trustedIps, login);
+
         command = new MyDataCommand(personalData);
     }
 

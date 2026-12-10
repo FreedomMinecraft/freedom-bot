@@ -15,6 +15,7 @@ import ru.freedomminecraft.bot.link.account.LinkRepository;
 import ru.freedomminecraft.bot.news.NewsCategory;
 import ru.freedomminecraft.bot.subscription.SubscriptionRepository;
 import ru.freedomminecraft.bot.twofactor.TrustedIpRepository;
+import ru.freedomminecraft.bot.twofactor.LoginConfirmation;
 
 public class PersonalData {
     private final ConsentRepository consents;
@@ -23,15 +24,18 @@ public class PersonalData {
     private final LinkCodes codes;
     private final DialogSessions dialogs;
     private final TrustedIpRepository trustedIps;
+    private final LoginConfirmation login;
 
     public PersonalData(ConsentRepository consents, SubscriptionRepository subscriptions,
-                        LinkRepository links, LinkCodes codes, DialogSessions dialogs, TrustedIpRepository trustedIps) {
+                        LinkRepository links, LinkCodes codes, DialogSessions dialogs,
+                        TrustedIpRepository trustedIps, LoginConfirmation login) {
         this.consents = consents;
         this.subscriptions = subscriptions;
         this.links = links;
         this.codes = codes;
         this.dialogs = dialogs;
         this.trustedIps = trustedIps;
+        this.login = login;
     }
 
     public String describe(long userId) {
@@ -40,15 +44,15 @@ public class PersonalData {
             + Html.BULLET + "Согласие на обработку: " + (consents.hasConsent(userId) ? "дано" : "не дано") + "\n"
             + Html.BULLET + "Подписки: " + subscriptionsText(userId) + "\n"
             + Html.BULLET + "Игровой аккаунт: " + linkText(userId) + "\n"
-            + Html.BULLET + "Подтверждённые IP: " + trustedIpsText(userId) + "\n\n"
+            + Html.BULLET + "Подтверждённые IP: " + trustedIpsText(userId) + "\n"
+            + Html.BULLET + "Последний запрос входа: " + login.describeAttempt(userId) + "\n\n"
             + "Подробно: " + Html.link("политика обработки данных", ConsentCommand.POLICY_URL);
     }
 
     public void deleteAll(long userId) {
         dialogs.cancel(userId);
         codes.discard(userId);
-        trustedIps.deleteByUser(userId);
-        links.unlink(userId);
+        login.unlink(userId);
         for (NewsCategory category : subscriptions.categoriesOf(userId)) {
             subscriptions.unsubscribe(userId, category);
         }

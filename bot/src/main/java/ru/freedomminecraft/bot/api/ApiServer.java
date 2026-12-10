@@ -17,9 +17,14 @@ import ru.freedomminecraft.common.api.BotApi;
 import ru.freedomminecraft.common.api.ErrorResponse;
 import ru.freedomminecraft.common.api.ping.PingResponse;
 import ru.freedomminecraft.bot.link.LinkRequestHandler;
+import ru.freedomminecraft.bot.twofactor.LoginConfirmation;
 import ru.freedomminecraft.common.api.link.LinkRequest;
 import ru.freedomminecraft.common.api.link.LinkResponse;
 import ru.freedomminecraft.common.api.link.LinkResult;
+import ru.freedomminecraft.common.api.login.LoginRequest;
+import ru.freedomminecraft.common.api.login.LoginResponse;
+import ru.freedomminecraft.common.api.login.status.LoginStatusRequest;
+import ru.freedomminecraft.common.api.login.status.LoginStatusResponse;
 
 public final class ApiServer {
 
@@ -34,18 +39,28 @@ public final class ApiServer {
     private final ApiKeyCheck keyCheck;
     private final RateLimiter rateLimiter;
     private final LinkRequestHandler linking;
+    private final LoginConfirmation login;
     private final ObjectMapper json = new ObjectMapper();
 
-    public ApiServer(int port, ApiKeyCheck keyCheck, RateLimiter rateLimiter, LinkRequestHandler linking) throws IOException {
+    public ApiServer(int port, ApiKeyCheck keyCheck,
+                     RateLimiter rateLimiter, LinkRequestHandler linking,
+                     LoginConfirmation login) throws IOException {
         this.keyCheck = keyCheck;
         this.rateLimiter = rateLimiter;
         this.linking = linking;
-        this.server = HttpServer.create(new InetSocketAddress("0.0.0.0", port), 0);
+        this.login = login;
+
+        this.server = HttpServer.create(
+            new InetSocketAddress("0.0.0.0", port), 0);
         this.executor = Executors.newFixedThreadPool(THREADS);
+
         server.setExecutor(executor);
         server.createContext(BotApi.PING_PATH, this::handlePing);
         server.createContext(BotApi.LINK_PATH, this::handleLink);
+        server.createContext(BotApi.LOGIN_PATH, this::handleLogin);
+        server.createContext(BotApi.LOGIN_STATUS_PATH, this::handleLoginStatus);
     }
+
 
     public void start() {
         server.start();
@@ -55,6 +70,104 @@ public final class ApiServer {
         server.stop(1);
         executor.shutdown();
     }
+
+private boolean checkPost(HttpExchange exchange, String path) throws IOException {
+    if (!passesChecks(exchange)) {
+        return false;
+    }
+    if (!path.equals(exchange.getRequestURI().getPath())) {
+        send(exchange, 404, new ErrorResponse("not found"));
+        return false;
+    }
+    if (!"POST".equals(exchange.getRequestMethod())) {
+        send(exchange, 405, new ErrorResponse("method not allowed"));
+        return false;
+    }
+    return true;
+}
+
+private <T> T readBody(HttpExchange exchange, Class<T> type) throws IOException {
+    byte[] body = exchange.getRequestBody().readNBytes((int) MAX_BODY_BYTES + 1);
+    if (body.length > MAX_BODY_BYTES) {
+        send(exchange, 413, new ErrorResponse("request body too large"));
+        return null;
+    }
+    try {
+        T value = json.readValue(body, type);
+        if (value != null) {
+            return value;
+        }
+    } catch (IOException e) {
+        // Неверный JSON.
+    }
+    send(exchange, 400, new ErrorResponse("bad request"));
+    return null;
+}
+
+private UUID parseUuid(String value) {
+    if (isBlank(value)) {
+        throw new IllegalArgumentException("empty uuid");
+    }
+    UUID id = UUID.fromString(value);
+    if (!id.toString().equalsIgnoreCase(value)) {
+        throw new IllegalArgumentException("invalid uuid");
+    }
+    return id;
+}
+
+private void handleLogin(HttpExchange exchange) throws IOException {
+    try (exchange) {
+        if (!checkPost(exchange, BotApi.LOGIN_PATH)) {
+            return;
+        }
+        LoginRequest request = readBody(exchange, LoginRequest.class);
+        if (request == null) {
+            return;
+        }
+        UUID playerId;
+        try {
+            playerId = parseUuid(request.uuid());
+            if (isBlank(request.ip()) || request.ip().length() > 45
+                || !request.ip().matches("[0-9a-fA-F:.]+")) {
+                throw new IllegalArgumentException("invalid ip");
+            }
+        } catch (IllegalArgumentException e) {
+            send(exchange, 400, new ErrorResponse("bad request"));
+            return;
+        }
+        try {
+            send(exchange, 200, new LoginResponse(login.request(playerId, request.ip())));
+        } catch (RuntimeException e) {
+            log.error("Ошибка обработки входа", e);
+            send(exchange, 500, new ErrorResponse("internal error"));
+        }
+    }
+}
+
+private void handleLoginStatus(HttpExchange exchange) throws IOException {
+    try (exchange) {
+        if (!checkPost(exchange, BotApi.LOGIN_STATUS_PATH)) {
+            return;
+        }
+        LoginStatusRequest request = readBody(exchange, LoginStatusRequest.class);
+        if (request == null) {
+            return;
+        }
+        UUID playerId;
+        try {
+            playerId = parseUuid(request.uuid());
+        } catch (IllegalArgumentException e) {
+            send(exchange, 400, new ErrorResponse("bad request"));
+            return;
+        }
+        try {
+            send(exchange, 200, new LoginStatusResponse(login.status(playerId)));
+        } catch (RuntimeException e) {
+            log.error("Ошибка проверки статуса входа", e);
+            send(exchange, 500, new ErrorResponse("internal error"));
+        }
+    }
+}
 
     public int port() {
         return server.getAddress().getPort();

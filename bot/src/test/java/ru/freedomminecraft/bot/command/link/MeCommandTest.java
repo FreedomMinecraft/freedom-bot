@@ -1,6 +1,8 @@
 package ru.freedomminecraft.bot.command.link;
 
 import java.time.Instant;
+import java.time.Clock;
+import java.time.ZoneOffset;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -14,6 +16,10 @@ import ru.freedomminecraft.bot.link.account.InMemoryLinkRepository;
 import ru.freedomminecraft.bot.link.account.LinkRepository;
 import ru.freedomminecraft.bot.reply.InlineButton;
 import ru.freedomminecraft.bot.reply.Reply;
+import ru.freedomminecraft.bot.twofactor.LoginConfirmation;
+import ru.freedomminecraft.bot.twofactor.InMemoryLoginAttemptRepository;
+import ru.freedomminecraft.bot.twofactor.InMemoryTrustedIpRepository;
+import ru.freedomminecraft.bot.privacy.InMemoryConsentRepository;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -32,12 +38,23 @@ class MeCommandTest {
     @BeforeEach
     void setUp() {
         links = new InMemoryLinkRepository();
-        me = new MeCommand(links);
+
+        var login = new LoginConfirmation(
+            links,
+            new InMemoryConsentRepository(),
+            new InMemoryTrustedIpRepository(),
+            new InMemoryLoginAttemptRepository(),
+            (chat, reply) -> {},
+            Clock.fixed(LINKED_AT, ZoneOffset.UTC));
+
+        me = new MeCommand(links, login);
+
         link = new AccountLink(USER, STEVE, "Steve", LINKED_AT);
     }
 
     private CallbackResult press(long userId, String payload) {
-        return me.handle(new CallbackContext(userId, userId, 300, payload));
+        return me.handle(new CallbackContext(
+            userId, userId, 300, payload));
     }
 
     private String textAfter(CallbackResult result) {

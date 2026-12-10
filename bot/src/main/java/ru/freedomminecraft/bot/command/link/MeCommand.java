@@ -19,6 +19,7 @@ import ru.freedomminecraft.bot.link.account.LinkRepository;
 import ru.freedomminecraft.bot.reply.InlineButton;
 import ru.freedomminecraft.bot.reply.InlineKeyboard;
 import ru.freedomminecraft.bot.reply.Reply;
+import ru.freedomminecraft.bot.twofactor.LoginConfirmation;
 
 public class MeCommand implements Command, CallbackHandler {
     static final String PREFIX = "me";
@@ -35,9 +36,11 @@ public class MeCommand implements Command, CallbackHandler {
         DateTimeFormatter.ofPattern("dd.MM.yyyy").withZone(ZoneId.of("Europe/Moscow"));
 
     private final LinkRepository links;
+    private final LoginConfirmation login;
 
-    public MeCommand(LinkRepository links) {
+    public MeCommand(LinkRepository links, LoginConfirmation login) {
         this.links = links;
+        this.login = login;
     }
 
     @Override
@@ -88,6 +91,7 @@ public class MeCommand implements Command, CallbackHandler {
     static String question(String nick) {
         return "Отвязать Telegram от аккаунта " + Html.bold(nick) + "?\n\n"
             + "Уведомления и функции, связанные с аккаунтом, перестанут работать. "
+            + "Подтверждённые IP и запрос входа будут удалены. "
             + "Привязать снова можно через /link.";
     }
 
@@ -101,7 +105,7 @@ public class MeCommand implements Command, CallbackHandler {
         long userId = context.userId();
         return switch (context.payload()) {
             case ASK -> askConfirmation(userId);
-            case YES -> CallbackResult.update(Reply.of(links.unlink(userId) ? UNLINKED : NOT_LINKED));
+            case YES -> CallbackResult.update(Reply.of(login.unlink(userId) ? UNLINKED : NOT_LINKED));
             case NO -> CallbackResult.update(card(userId));
             default -> CallbackResult.notice(OUTDATED);
         };
