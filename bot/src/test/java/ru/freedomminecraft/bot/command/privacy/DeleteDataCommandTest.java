@@ -29,6 +29,8 @@ import ru.freedomminecraft.bot.reply.InlineButton;
 import ru.freedomminecraft.bot.reply.Reply;
 import ru.freedomminecraft.bot.subscription.InMemorySubscriptionRepository;
 import ru.freedomminecraft.bot.twofactor.InMemoryTrustedIpRepository;
+import ru.freedomminecraft.bot.twofactor.LoginConfirmation;
+import ru.freedomminecraft.bot.twofactor.InMemoryLoginAttemptRepository;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -47,16 +49,35 @@ public class DeleteDataCommandTest {
     void setUp() {
         consents = new InMemoryConsentRepository();
         links = new InMemoryLinkRepository();
-        LinkCodes codes = new LinkCodes(new InMemoryLinkCodeRepository(), new LinkCodeGenerator(new Random(5)),
-            Clock.fixed(NOW, ZoneOffset.UTC));
+
+        Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
+
+        LinkCodes codes = new LinkCodes(
+            new InMemoryLinkCodeRepository(),
+            new LinkCodeGenerator(new Random(5)), clock);
+
         trustedIps = new InMemoryTrustedIpRepository();
-        PersonalData personalData = new PersonalData(consents, new InMemorySubscriptionRepository(),
-            links, codes, new DialogSessions(), trustedIps);
+
+        var login = new LoginConfirmation(
+            links, consents, trustedIps,
+            new InMemoryLoginAttemptRepository(),
+            (chat, reply) -> {}, clock);
+
+        PersonalData personalData = new PersonalData(
+            consents, new InMemorySubscriptionRepository(),
+            links, codes, new DialogSessions(), trustedIps, login);
+
         command = new DeleteDataCommand(personalData);
 
         consents.give(USER, NOW);
-        links.save(new AccountLink(USER, UUID.randomUUID(), "Steve", NOW));
-        trustedIps.remember(USER, links.findByUser(USER).orElseThrow().playerId(), "192.0.2.10");
+
+        links.save(new AccountLink(
+            USER, UUID.randomUUID(), "Steve", NOW));
+
+        trustedIps.remember(
+            USER,
+            links.findByUser(USER).orElseThrow().playerId(),
+            "192.0.2.10");
     }
 
     private CallbackResult press(String payload) {

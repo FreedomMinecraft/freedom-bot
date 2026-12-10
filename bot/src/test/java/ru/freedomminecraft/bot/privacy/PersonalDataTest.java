@@ -23,6 +23,8 @@ import ru.freedomminecraft.bot.subscription.InMemorySubscriptionRepository;
 import ru.freedomminecraft.bot.subscription.SubscriptionRepository;
 import ru.freedomminecraft.bot.twofactor.InMemoryTrustedIpRepository;
 import ru.freedomminecraft.bot.twofactor.TrustedIpRepository;
+import ru.freedomminecraft.bot.twofactor.LoginConfirmation;
+import ru.freedomminecraft.bot.twofactor.InMemoryLoginAttemptRepository;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -46,11 +48,24 @@ public class PersonalDataTest {
         consents = new InMemoryConsentRepository();
         subscriptions = new InMemorySubscriptionRepository();
         links = new InMemoryLinkRepository();
-        codes = new LinkCodes(new InMemoryLinkCodeRepository(), new LinkCodeGenerator(new Random(5)),
-            Clock.fixed(NOW, ZoneOffset.UTC));
+
+        Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
+
+        codes = new LinkCodes(
+            new InMemoryLinkCodeRepository(),
+            new LinkCodeGenerator(new Random(5)), clock);
+
         dialogs = new DialogSessions();
         trustedIps = new InMemoryTrustedIpRepository();
-        personalData = new PersonalData(consents, subscriptions, links, codes, dialogs, trustedIps);
+
+        var login = new LoginConfirmation(
+            links, consents, trustedIps,
+            new InMemoryLoginAttemptRepository(),
+            (chat, reply) -> {}, clock);
+
+        personalData = new PersonalData(
+            consents, subscriptions, links,
+            codes, dialogs, trustedIps, login);
     }
 
     private void fillData(long userId) {
