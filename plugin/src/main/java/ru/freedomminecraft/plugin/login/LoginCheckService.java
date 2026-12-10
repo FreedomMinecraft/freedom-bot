@@ -4,24 +4,77 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.logging.Logger;
+
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
-import java.util.concurrent.CompletionException;
-import org.bukkit.scheduler.BukkitTask;
 
 import ru.freedomminecraft.common.api.login.status.LoginStatus;
 import ru.freedomminecraft.plugin.api.BotApiClient.LoginApiException;
 import ru.freedomminecraft.plugin.api.BotApiClient;
 
 public final class LoginCheckService {
-    private final JavaPlugin plugin;
+    private final Environment environment;
     private final BotApiClient apiClient;
 
     public LoginCheckService(JavaPlugin plugin, BotApiClient apiClient) {
-        this.plugin = plugin;
+        this(new Environment() {
+            @Override
+            public void execute(Runnable action) {
+                if (plugin.isEnabled()) {
+                    Bukkit.getScheduler().runTask(plugin, action);
+                }
+            }
+
+            @Override
+            public Runnable schedule(Runnable action, long ticks) {
+                return Bukkit.getScheduler().runTaskLater(plugin, action, ticks)::cancel;
+            }
+
+            @Override
+            public boolean isOnline(UUID playerId) {
+                Player player = Bukkit.getPlayer(playerId);
+                return player != null && player.isOnline();
+            }
+
+            @Override
+            public void message(UUID playerId, String message) {
+                Player player = Bukkit.getPlayer(playerId);
+                if (player != null && player.isOnline()) {
+                    player.sendMessage(message);
+                }
+            }
+
+            @Override
+            public void kick(UUID playerId, String message) {
+                Player player = Bukkit.getPlayer(playerId);
+                if (player != null && player.isOnline()) {
+                    player.kickPlayer(message);
+                }
+            }
+
+            @Override
+            public Logger logger() {
+                return plugin.getLogger();
+            }
+        }, apiClient);
+    }
+
+    LoginCheckService(Environment environment, BotApiClient apiClient) {
+        this.environment = environment;
         this.apiClient = apiClient;
+    }
+
+    interface Environment {
+        void execute(Runnable action);
+        Runnable schedule(Runnable action, long ticks);
+        boolean isOnline(UUID playerId);
+        void message(UUID playerId, String message);
+        void kick(UUID playerId, String message);
+        Logger logger();
     }
 
     /** Сессии создаются и удаляются на главном потоке Paper */
@@ -38,17 +91,12 @@ public final class LoginCheckService {
 
         apiClient.login(playerId, session.ip)
             .whenComplete((response, error) -> {
-                if (!plugin.isEnabled()) {
-                    return;
-                }
-
-                Bukkit.getScheduler().runTask(plugin, () -> {
+                environment.execute(() -> {
                     if (sessions.get(playerId) != session) {
                         return;
                     }
 
-                    Player player = Bukkit.getPlayer(playerId);
-                    if (player == null || !player.isOnline()) {
+                    if (!environment.isOnline(playerId)) {
                         end(playerId);
                         return;
                     }
@@ -61,37 +109,35 @@ public final class LoginCheckService {
                             return;
                         }
 
-                        plugin.getLogger().warning(
+                        environment.logger().warning(
                             "Не удалось проверить вход игрока " + playerId + ": " + cause);
-                        reject(playerId, "Не удалось проверить код. Попробуйте позже.");
+                        reject(playerId, "Не удалось проверить вход. Попробуйте позже.");
                         return;
                     }
 
                     switch (response.result()) {
                         case NOT_LINKED, KNOWN_IP -> end(playerId);
-                        case CONFIRM_SENT -> waitForConfirmation(player, session, response.requestId());
+                        case CONFIRM_SENT -> waitForConfirmation(playerId, session, response.requestId());
                     }
                 });
             });
     }
 
-    private void waitForConfirmation(Player player, LoginSession session, String requestId) {
-        UUID playerId = player.getUniqueId();
+    private void waitForConfirmation(UUID playerId, LoginSession session, String requestId) {
         session.requestId = requestId;
-        player.sendMessage("Вход с нового IP. Подтвердите его в Telegram.");
+        environment.message(playerId, "Вход с нового IP. Подтвердите его в Telegram.");
 
-        session.expiry = Bukkit.getScheduler().runTaskLater(plugin, () -> {
+        session.expiry = environment.schedule(() -> {
             if (sessions.get(playerId) == session) {
                 reject(playerId, "Время подтверждения истекло. Зайдите ещё раз.");
             }
-            }, 20L * 120);
+        }, 20L * 120);
 
         schedulePoll(playerId, session);
     }
 
     private void schedulePoll(UUID playerId, LoginSession session) {
-        session.nextPoll = Bukkit.getScheduler().runTaskLater(
-            plugin, () -> pollStatus(playerId, session), 20L * 3
+        session.nextPoll = environment.schedule(() -> pollStatus(playerId, session), 20L * 3
         );
     }
 
@@ -103,11 +149,7 @@ public final class LoginCheckService {
 
         apiClient.loginStatus(playerId, session.requestId)
             .whenComplete((response, error) -> {
-                if (!plugin.isEnabled()) {
-                    return;
-                }
-
-                Bukkit.getScheduler().runTask(plugin, () -> {
+                environment.execute(() -> {
                     if (sessions.get(playerId) != session) {
                         return;
                     }
@@ -124,7 +166,7 @@ public final class LoginCheckService {
     }
 
     private void handleBotUnavailable(UUID playerId) {
-        plugin.getLogger().warning(
+        environment.logger().warning(
             "Бот недоступен при входе игрока " + playerId
             + ". Вход разрешен без подтверждения."
         );
@@ -133,10 +175,7 @@ public final class LoginCheckService {
 
     private void reject(UUID playerId, String message) {
         end(playerId);
-        Player player = Bukkit.getPlayer(playerId);
-        if (player != null && player.isOnline()) {
-            player.kickPlayer(message);
-        }
+        environment.kick(playerId, message);
     }
 
     private static Throwable unwrapCompletionError(Throwable error) {
@@ -155,7 +194,7 @@ public final class LoginCheckService {
             session.consecutiveFailures++;
 
             if (session.consecutiveFailures < 3) {
-                plugin.getLogger().warning(
+                environment.logger().warning(
                     "Временный сбой опроса для игрока " + playerId
                     + ". Сбоев подряд: " + session.consecutiveFailures + " из 3."
                 );
@@ -167,7 +206,7 @@ public final class LoginCheckService {
             return;
         }
 
-        plugin.getLogger().warning(
+        environment.logger().warning(
             "Не удалось получить статус входа игрока " + playerId + ": " + cause);
         reject(playerId, "Не удалось проверить подтверждение входа. Попробуйте позже.");
     }
@@ -177,10 +216,7 @@ public final class LoginCheckService {
             case PENDING -> schedulePoll(playerId, session);
             case CONFIRMED -> {
                 end(playerId);
-                Player player = Bukkit.getPlayer(playerId);
-                if (player != null && player.isOnline()) {
-                    player.sendMessage("Вход подтвержден. Приятной игры!");
-                }
+                environment.message(playerId, "Вход подтвержден. Приятной игры!");
             }
             case DENIED -> reject(playerId, "Вход отклонен владельцем аккаунта.");
             case EXPIRED -> reject(playerId, "Запрос подтверждения устарел. Зайдите еще раз.");
@@ -211,8 +247,8 @@ public final class LoginCheckService {
         private final String ip;
         private String requestId;
         private int consecutiveFailures;
-        private BukkitTask nextPoll;
-        private BukkitTask expiry;
+        private Runnable nextPoll;
+        private Runnable expiry;
 
         private LoginSession(String ip) {
             this.ip = ip;
@@ -220,10 +256,10 @@ public final class LoginCheckService {
 
         private void cancelTasks() {
             if (nextPoll != null) {
-                nextPoll.cancel();
+                nextPoll.run();
             }
             if (expiry != null) {
-                expiry.cancel();
+                expiry.run();
             }
         }
     }
