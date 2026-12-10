@@ -67,10 +67,17 @@ import ru.freedomminecraft.bot.privacy.JdbcConsentRepository;
 import ru.freedomminecraft.bot.command.privacy.DeleteDataCommand;
 import ru.freedomminecraft.bot.command.privacy.MyDataCommand;
 import ru.freedomminecraft.bot.privacy.PersonalData;
+import ru.freedomminecraft.bot.twofactor.TrustedIpRepository;
+import ru.freedomminecraft.bot.twofactor.InMemoryTrustedIpRepository;
+import ru.freedomminecraft.bot.twofactor.JdbcTrustedIpRepository;
+import ru.freedomminecraft.bot.twofactor.LoginAttemptRepository;
+import ru.freedomminecraft.bot.twofactor.InMemoryLoginAttemptRepository;
+import ru.freedomminecraft.bot.twofactor.JdbcLoginAttemptRepository;
+import ru.freedomminecraft.bot.twofactor.LoginConfirmation;
 
 public class Main {
     private static final Logger log = LoggerFactory.getLogger(Main.class);
-    private static final int API_REQUESTS_PER_MINUTE = 120;
+    private static final int API_REQUESTS_PER_MINUTE = 600;
 
     public static void main(String[] args) throws TelegramApiException, SQLException {
         BotConfig config = BotConfig.fromEnvironment(System.getenv());
@@ -79,6 +86,8 @@ public class Main {
         SubscriptionRepository subscriptions = openSubscriptions(database);
         LinkRepository links = openLinks(database);
         ConsentRepository consents = openConsents(database);
+        TrustedIpRepository trustedIps = openTrustedIps(database);
+        LoginAttemptRepository attempts = openLoginAttempts(database);
         Clock clock = Clock.systemUTC();
         LinkCodes codes = new LinkCodes(openLinkCodes(database), new LinkCodeGenerator(), clock);
 
@@ -89,9 +98,15 @@ public class Main {
         DialogSessions dialogs = new DialogSessions();
         CancelCommand cancel = new CancelCommand(dialogs);
         ConsentCommand consent = new ConsentCommand(consents, clock);
-        PersonalData personalData = new PersonalData(consents, subscriptions, links, codes, dialogs);
+        TelegramClient client = new OkHttpTelegramClient(config.token());
+        TelegramMessageSender sender = new TelegramMessageSender(client);
+        LoginConfirmation login = new LoginConfirmation(links, consents,
+            trustedIps, attempts, sender::sendOrThrow, clock);
+
+        PersonalData personalData = new PersonalData(consents, subscriptions,
+            links, codes, dialogs, trustedIps, login);
         DeleteDataCommand deleteData = new DeleteDataCommand(personalData);
-        MeCommand me = new MeCommand(links);
+        MeCommand me = new MeCommand(links, login);
 
         CommandRegistry registry = new CommandRegistry();
         MainMenu mainMenu = new MainMenu(registry);
@@ -114,7 +129,6 @@ public class Main {
         registry.register(new AuthorCommand());
 
         CommandDispatcher dispatcher = new CommandDispatcher(new CommandParser(), registry, dialogs);
-        TelegramClient client = new OkHttpTelegramClient(config.token());
         new TelegramCommandHints(client).publish(CommandHint.from(registry));
         AccountLinking linking = new AccountLinking(links, codes, dialogs,
             new TelegramMessageSender(client), clock, new AttemptLimiter(clock));
@@ -127,12 +141,13 @@ public class Main {
         callbacks.register(me);
         callbacks.register(consent);
         callbacks.register(deleteData);
+        callbacks.register(login);
         Optional<NewsChannel> news = openNewsChannel(config, subscriptions, client);
 
         TelegramBotsLongPollingApplication application = new TelegramBotsLongPollingApplication();
         application.registerBot(config.token(), new TelegramBot(client, dispatcher, callbacks, news));
 
-        startApi(config, linking);
+        startApi(config, linking, login);
         log.info("Бот запущен.");
     }
 
@@ -169,6 +184,20 @@ public class Main {
         return new JdbcConsentRepository(database.get());
     }
 
+    private static TrustedIpRepository openTrustedIps(Optional<Connection> database){
+        if (database.isEmpty()){
+            return new InMemoryTrustedIpRepository();
+        }
+        return new JdbcTrustedIpRepository(database.get());
+    }
+
+    private static LoginAttemptRepository openLoginAttempts(Optional<Connection> database) {
+        if (database.isEmpty()) {
+            return new InMemoryLoginAttemptRepository();
+        }
+        return new JdbcLoginAttemptRepository(database.get());
+    }
+
     private static LinkCodeRepository openLinkCodes(Optional<Connection> database) {
         if (database.isEmpty()) {
             return new InMemoryLinkCodeRepository();
@@ -193,7 +222,8 @@ public class Main {
         return Optional.of(channel);
     }
 
-    private static void startApi(BotConfig config, AccountLinking linking) {
+    private static void startApi(BotConfig config, AccountLinking linking,
+                                 LoginConfirmation login) {
         if (config.api().isEmpty()) {
             log.warn("API_KEY не задан: HTTP API бота выключен.");
             return;
@@ -201,10 +231,10 @@ public class Main {
         ApiConfig api = config.api().get();
         try {
             ApiServer server = new ApiServer(api.port(), new ApiKeyCheck(api.key()),
-                RateLimiter.perMinute(API_REQUESTS_PER_MINUTE), linking);
+                RateLimiter.perMinute(API_REQUESTS_PER_MINUTE), linking, login);
             server.start();
             Runtime.getRuntime().addShutdownHook(new Thread(server::stop));
-            log.info("HTTP API слушает порт {}", api.port());
+            log.info("HTTP API слушает порт {}.", api.port());
         } catch (IOException e) {
             log.error("Не удалось запустить HTTP API на порту {}", api.port(), e);
         }

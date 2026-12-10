@@ -19,8 +19,8 @@ public class DeleteDataCommand implements Command, CallbackHandler {
     static final String YES = "yes";
     static final String NO = "no";
     static final String QUESTION = "Удалить все ваши данные?\n\n"
-        + "Будут удалены согласие на обработку, подписки на новости, привязка игрового аккаунта "
-        + "и код привязки. Вернуть их нельзя.";
+        + "Будут удалены согласие на обработку, подписки на новости, привязка игрового аккаунта, "
+        + "код привязки и подтвержденные IP. Вернуть их нельзя.";
     static final String DELETED = "Готово: ваши данные удалены, согласие отозвано.";
     static final String KEPT = "Удаление отменено, данные на месте.";
     static final String OUTDATED = "Кнопка устарела. Откройте /mydata еще раз.";
@@ -48,6 +48,9 @@ public class DeleteDataCommand implements Command, CallbackHandler {
 
     @Override
     public Reply execute(CommandContext context) {
+        if (context.chatId() != context.userId()){
+            return Reply.of("Откройте /deletedata в личном чате с ботом.");
+        }
         return confirmation();
     }
 
@@ -68,6 +71,9 @@ public class DeleteDataCommand implements Command, CallbackHandler {
 
     @Override
     public CallbackResult handle(CallbackContext context) {
+        if (context.chatId() != context.userId()){
+            return CallbackResult.notice("Удаление доступно только в личном чате с ботом.");
+        }
         String payload = context.payload();
         if (ASK.equals(payload)) {
             return CallbackResult.update(confirmation());

@@ -9,7 +9,8 @@ import ru.freedomminecraft.bot.reply.MessageSender;
 import ru.freedomminecraft.bot.reply.Reply;
 
 public class TelegramMessageSender implements MessageSender {
-    private static final Logger log = LoggerFactory.getLogger(TelegramMessageSender.class);
+    private static final Logger log =
+        LoggerFactory.getLogger(TelegramMessageSender.class);
 
     private final TelegramClient client;
 
@@ -22,7 +23,17 @@ public class TelegramMessageSender implements MessageSender {
         try {
             client.execute(ReplyConverter.toSendMessage(chatId, reply));
         } catch (TelegramApiException e) {
-            log.warn("Не удалось отправить сообщение в чат {}: {}", chatId, e.getMessage());
+            log.warn("Не удалось отправить сообщение в чат {}: {}",
+                chatId, e.getMessage());
+        }
+    }
+
+    public void sendOrThrow(long chatId, Reply reply) {
+        try {
+            client.execute(ReplyConverter.toSendMessage(chatId, reply));
+        } catch (TelegramApiException e) {
+            throw new IllegalStateException(
+                "Не удалось отправить запрос входа", e);
         }
     }
 }

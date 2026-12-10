@@ -72,7 +72,8 @@ public class ConsentCommand implements Command, CallbackHandler {
             + "Чтобы привязать игровой аккаунт, бот хранит:\n"
             + Html.BULLET + "ваш Telegram id\n"
             + Html.BULLET + "ник и UUID игрока Minecraft\n"
-            + Html.BULLET + "одноразовый код привязки (до 10 минут)\n\n"
+            + Html.BULLET + "одноразовый код привязки (до 10 минут)\n"
+            + Html.BULLET + "подтверждённые IP входа (при использовании второго фактора)\n\n"
             + "Данные не передаются третьим лицам. Отозвать согласие и удалить данные можно в любой момент.\n\n"
             + "Подробно: " + Html.link("политика обработки данных", POLICY_URL);
         InlineButton agree = new InlineButton("✅ Согласен", PREFIX + SEPARATOR + AGREE);

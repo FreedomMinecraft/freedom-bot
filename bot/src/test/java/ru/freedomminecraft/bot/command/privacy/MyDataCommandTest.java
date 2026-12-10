@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Random;
+import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -12,6 +13,7 @@ import ru.freedomminecraft.bot.command.CommandRegistry;
 import ru.freedomminecraft.bot.command.MenuSection;
 import ru.freedomminecraft.bot.command.TestContext;
 import ru.freedomminecraft.bot.command.basic.HelpCommand;
+import ru.freedomminecraft.bot.command.CommandContext;
 import ru.freedomminecraft.bot.privacy.InMemoryConsentRepository;
 import ru.freedomminecraft.bot.dialog.DialogSessions;
 import ru.freedomminecraft.bot.link.code.InMemoryLinkCodeRepository;
@@ -21,6 +23,9 @@ import ru.freedomminecraft.bot.link.code.LinkCodes;
 import ru.freedomminecraft.bot.privacy.PersonalData;
 import ru.freedomminecraft.bot.reply.Reply;
 import ru.freedomminecraft.bot.subscription.InMemorySubscriptionRepository;
+import ru.freedomminecraft.bot.twofactor.InMemoryTrustedIpRepository;
+import ru.freedomminecraft.bot.twofactor.LoginConfirmation;
+import ru.freedomminecraft.bot.twofactor.InMemoryLoginAttemptRepository;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -28,13 +33,32 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class MyDataCommandTest {
     private PersonalData personalData;
     private MyDataCommand command;
+    private InMemoryTrustedIpRepository trustedIps;
 
     @BeforeEach
     void setUp() {
-        LinkCodes codes = new LinkCodes(new InMemoryLinkCodeRepository(), new LinkCodeGenerator(new Random(5)),
-            Clock.fixed(Instant.parse("2026-12-08T10:00:00Z"), ZoneOffset.UTC));
-        personalData = new PersonalData(new InMemoryConsentRepository(), new InMemorySubscriptionRepository(),
-            new InMemoryLinkRepository(), codes, new DialogSessions());
+        Clock clock = Clock.fixed(
+            Instant.parse("2026-12-08T10:00:00Z"),
+            ZoneOffset.UTC);
+
+        LinkCodes codes = new LinkCodes(
+            new InMemoryLinkCodeRepository(),
+            new LinkCodeGenerator(new Random(5)), clock);
+
+        trustedIps = new InMemoryTrustedIpRepository();
+
+        var consents = new InMemoryConsentRepository();
+        var links = new InMemoryLinkRepository();
+
+        var login = new LoginConfirmation(
+            links, consents, trustedIps,
+            new InMemoryLoginAttemptRepository(),
+            (chat, reply) -> {}, clock);
+
+        personalData = new PersonalData(
+            consents, new InMemorySubscriptionRepository(),
+            links, codes, new DialogSessions(), trustedIps, login);
+
         command = new MyDataCommand(personalData);
     }
 
@@ -45,14 +69,14 @@ public class MyDataCommandTest {
 
     @Test
     void showsDataOfWhoAsked() {
-        Reply reply = command.execute(TestContext.of(""));
+        Reply reply = command.execute(new CommandContext(TestContext.USER_ID, TestContext.USER_ID, ""));
 
         assertEquals(personalData.describe(TestContext.USER_ID), reply.text());
     }
 
     @Test
     void hasDeleteButton() {
-        Reply reply = command.execute(TestContext.of(""));
+        Reply reply = command.execute(new CommandContext(TestContext.USER_ID, TestContext.USER_ID, ""));
 
         assertEquals(DeleteDataCommand.askButton(), reply.keyboard().orElseThrow().rows().get(0).get(0));
     }
@@ -72,5 +96,24 @@ public class MyDataCommandTest {
         String help = registry.find("help").get().execute(TestContext.of("")).text();
 
         assertTrue(help.contains("/mydata — Какие данные о вас хранит бот"));
+    }
+
+    @Test
+    void showsTrustedIpInPrivateChat() {
+        trustedIps.remember(TestContext.USER_ID, UUID.randomUUID(), "192.0.2.10");
+
+        Reply reply = command.execute(new CommandContext(TestContext.USER_ID, TestContext.USER_ID, ""));
+
+        assertTrue(reply.text().contains("192.0.2.10"));
+    }
+
+    @Test
+    void groupChatDoesNotExposeTrustedIps() {
+        trustedIps.remember(TestContext.USER_ID, UUID.randomUUID(), "192.0.2.10");
+
+        Reply reply = command.execute(new CommandContext(-100L, TestContext.USER_ID, ""));
+
+        assertEquals("Откройте /mydata в личном чате с ботом.", reply.text());
+        assertTrue(reply.keyboard().isEmpty());
     }
 }

@@ -5,6 +5,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.UUID;
 
@@ -14,6 +15,11 @@ import org.junit.jupiter.api.Test;
 
 import ru.freedomminecraft.common.api.link.LinkResult;
 import ru.freedomminecraft.common.api.BotApi;
+import ru.freedomminecraft.bot.twofactor.LoginConfirmation;
+import ru.freedomminecraft.bot.twofactor.InMemoryLoginAttemptRepository;
+import ru.freedomminecraft.bot.twofactor.InMemoryTrustedIpRepository;
+import ru.freedomminecraft.bot.link.account.InMemoryLinkRepository;
+import ru.freedomminecraft.bot.privacy.InMemoryConsentRepository;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -32,13 +38,25 @@ public class ApiServerTest {
 
     @BeforeEach
     void startServer() throws IOException {
-        RateLimiter limiter = new RateLimiter(2, Duration.ofMinutes(1), System::currentTimeMillis);
-        server = new ApiServer(0, new ApiKeyCheck(KEY), limiter, (code, playerId, nick) -> {
+        RateLimiter limiter = new RateLimiter(
+            2, Duration.ofMinutes(1), System::currentTimeMillis);
+
+        var login = new LoginConfirmation(
+            new InMemoryLinkRepository(),
+            new InMemoryConsentRepository(),
+            new InMemoryTrustedIpRepository(),
+            new InMemoryLoginAttemptRepository(),
+            (chat, reply) -> {},
+            Clock.systemUTC());
+
+        server = new ApiServer(0, new ApiKeyCheck(KEY),
+            limiter, (code, playerId, nick) -> {
             lastCode = code;
             lastPlayer = playerId;
             lastNick = nick;
             return LinkResult.CONFIRM_SENT;
-        });
+        }, login);
+
         server.start();
     }
 
