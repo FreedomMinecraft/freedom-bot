@@ -175,6 +175,42 @@ class LoginCheckServiceTest {
     }
 
     @Test
+    void twoTemporaryFailuresAcrossDeadlineDoNotAllowEntry() throws Exception {
+        failPollAcrossDeadline(0);
+
+        assertRejected();
+    }
+
+    @Test
+    void thirdTemporaryFailureAcrossDeadlineAllowsEntry() throws Exception {
+        failPollAcrossDeadline(1);
+
+        assertReleased();
+    }
+
+    private void failPollAcrossDeadline(int failuresBeforeLastPoll) throws Exception {
+        begin();
+        status = new Response(503, "{}");
+        for (int i = 0; i < failuresBeforeLastPoll; i++) {
+            poll();
+        }
+
+        environment.runTimer(POLL_TICKS);
+        Runnable failedPoll = environment.takeCallback();
+        environment.runTimer(EXPIRY_TICKS);
+        assertTrue(service.isFrozen(PLAYER));
+        assertEquals(failuresBeforeLastPoll + 1, statusRequests.get());
+
+        failedPoll.run();
+        Runnable failedFinalPoll = environment.takeCallback();
+        assertTrue(service.isFrozen(PLAYER));
+        assertTrue(environment.kicks.isEmpty());
+        assertEquals(failuresBeforeLastPoll + 2, statusRequests.get());
+
+        failedFinalPoll.run();
+    }
+
+    @Test
     void cancelledKickKeepsPlayerFrozenUntilQuit() throws Exception {
         begin();
         setStatus("DENIED");
