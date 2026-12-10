@@ -124,18 +124,9 @@ public final class LoginCheckService {
     }
 
     private void handleBotUnavailable(UUID playerId) {
-        if (plugin.getServer().getPluginManager().isPluginEnabled("LiteBans")) {
-            plugin.getLogger().warning(
-                "Бот недоступен при входе игрока " + playerId
-                    + ". Проверка истории LiteBans еще не подключена."
-            );
-            reject(playerId, "Бот подтверждения недоступен. Попробуйте позже.");
-            return;
-        }
-
         plugin.getLogger().warning(
             "Бот недоступен при входе игрока " + playerId
-            + ". LiteBans не активен, вход разрешен."
+            + ". Вход разрешен без подтверждения."
         );
         end(playerId);
     }
