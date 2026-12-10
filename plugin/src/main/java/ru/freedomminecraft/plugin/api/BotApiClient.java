@@ -6,6 +6,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.logging.Logger;
 import java.util.UUID;
 
@@ -138,8 +139,12 @@ public final class BotApiClient {
             .timeout(timeout)
             .POST(HttpRequest.BodyPublishers.ofString(gson.toJson(body)))
             .build();
-        return http.sendAsync(request, HttpResponse.BodyHandlers.ofString())
+        CompletableFuture<HttpResponse<String>> exchange =
+            http.sendAsync(request, HttpResponse.BodyHandlers.ofString());
+        return exchange.copy()
+            .orTimeout(timeout.toNanos(), TimeUnit.NANOSECONDS)
             .exceptionally(error -> {
+                exchange.cancel(true);
                 throw new LoginApiException("Не удалось связаться с ботом", true, error);
             })
             .thenApply(response -> {

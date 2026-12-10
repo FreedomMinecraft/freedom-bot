@@ -98,8 +98,51 @@ class LoginCheckServiceTest {
     void waitingTimesOutEvenWithoutAReplyFromTheBot() throws Exception {
         begin();
         environment.runTimer(EXPIRY_TICKS);
+        assertTrue(service.isFrozen(PLAYER));
+        environment.takeCallback().run();
 
         assertRejected();
+    }
+
+    @Test
+    void deadlinePollHonorsConfirmationAfterLastPendingReply() throws Exception {
+        begin();
+        poll();
+        setStatus("CONFIRMED");
+
+        environment.runTimer(EXPIRY_TICKS);
+        assertTrue(service.isFrozen(PLAYER));
+        environment.takeCallback().run();
+
+        assertReleased();
+    }
+
+    @Test
+    void pendingReplyAlreadyInFlightCannotOverrideDeadlinePoll() throws Exception {
+        begin();
+        environment.runTimer(POLL_TICKS);
+        Runnable pendingReply = environment.takeCallback();
+
+        setStatus("CONFIRMED");
+        environment.runTimer(EXPIRY_TICKS);
+        pendingReply.run();
+        assertTrue(environment.timers.isEmpty());
+
+        environment.takeCallback().run();
+        assertReleased();
+    }
+
+    @Test
+    void cancelledKickKeepsPlayerFrozenUntilQuit() throws Exception {
+        begin();
+        setStatus("DENIED");
+        poll();
+
+        assertRejected();
+        service.end(PLAYER);
+
+        assertFalse(service.isFrozen(PLAYER));
+        assertTrue(environment.timers.isEmpty());
     }
 
     @Test
@@ -204,7 +247,7 @@ class LoginCheckServiceTest {
     }
 
     private void assertRejected() {
-        assertFalse(service.isFrozen(PLAYER));
+        assertTrue(service.isFrozen(PLAYER));
         assertEquals(1, environment.kicks.size());
         assertTrue(environment.timers.isEmpty());
     }

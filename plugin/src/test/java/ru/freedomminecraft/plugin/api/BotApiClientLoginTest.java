@@ -139,9 +139,42 @@ class BotApiClientLoginTest {
         try {
             var failure = loginFailure();
             assertTrue(failure.isTemporarilyUnavailable());
-            assertInstanceOf(java.net.http.HttpTimeoutException.class, failure.getCause().getCause());
+            Throwable cause = failure.getCause();
+            if (cause instanceof CompletionException wrapped) {
+                cause = wrapped.getCause();
+            }
+            assertTrue(cause instanceof java.net.http.HttpTimeoutException
+                || cause instanceof java.util.concurrent.TimeoutException, () -> failure.toString());
         } finally {
             release.countDown();
+        }
+    }
+
+    @Test
+    void stalledBodyAfterHeadersIsATemporaryFailure() throws Exception {
+        CountDownLatch headersSent = new CountDownLatch(1);
+        CountDownLatch releaseBody = new CountDownLatch(1);
+        server.createContext(BotApi.LOGIN_PATH, exchange -> {
+            try (exchange) {
+                exchange.getRequestBody().readAllBytes();
+                exchange.sendResponseHeaders(200, 80);
+                exchange.getResponseBody().write('{');
+                exchange.getResponseBody().flush();
+                headersSent.countDown();
+                releaseBody.await(8, TimeUnit.SECONDS);
+            } catch (InterruptedException error) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        try {
+            var pending = client.login(PLAYER, IP);
+            assertTrue(headersSent.await(1, TimeUnit.SECONDS), "Server did not send response headers");
+            var failure = assertThrows(java.util.concurrent.ExecutionException.class,
+                () -> pending.get(4, TimeUnit.SECONDS));
+            assertTrue(assertInstanceOf(BotApiClient.LoginApiException.class, failure.getCause())
+                .isTemporarilyUnavailable());
+        } finally {
+            releaseBody.countDown();
         }
     }
 

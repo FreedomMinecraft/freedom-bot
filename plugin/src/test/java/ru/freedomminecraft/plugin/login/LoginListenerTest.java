@@ -17,7 +17,17 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
+import org.bukkit.block.Block;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.inventory.ClickType;
+import org.bukkit.event.inventory.InventoryAction;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.event.player.PlayerCommandPreprocessEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.inventory.InventoryView;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.junit.jupiter.api.AfterEach;
@@ -116,6 +126,44 @@ class LoginListenerTest {
         assertSame(to, movement.getTo());
         assertFalse(movement.isCancelled());
         assertFalse(chat.isCancelled());
+    }
+
+    @Test
+    void frozenPlayerCannotRunCommandsInteractBreakBlocksOrClickInventory() {
+        join(player);
+        assertGameplayEventsCancelled(true);
+
+        service.end(PLAYER_ID);
+        assertGameplayEventsCancelled(false);
+    }
+
+    private void assertGameplayEventsCancelled(boolean expected) {
+        var command = new PlayerCommandPreprocessEvent(player, "/test", Set.of());
+        listener.onCommand(command);
+        assertEquals(expected, command.isCancelled());
+
+        Block block = (Block) Proxy.newProxyInstance(Block.class.getClassLoader(),
+            new Class<?>[] { Block.class },
+            (proxy, method, args) -> { throw new UnsupportedOperationException(method.getName()); });
+        var interact = new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK, null,
+            block, org.bukkit.block.BlockFace.UP);
+        listener.onInteract(interact);
+        assertEquals(expected, interact.isCancelled());
+
+        var breakBlock = new BlockBreakEvent(block, player);
+        listener.onBreakBlock(breakBlock);
+        assertEquals(expected, breakBlock.isCancelled());
+
+        InventoryView view = (InventoryView) Proxy.newProxyInstance(InventoryView.class.getClassLoader(),
+            new Class<?>[] { InventoryView.class }, (proxy, method, args) -> switch (method.getName()) {
+                case "convertSlot" -> args[0];
+                case "getPlayer" -> player;
+                default -> throw new UnsupportedOperationException(method.getName());
+            });
+        var click = new InventoryClickEvent(view, InventoryType.SlotType.CONTAINER, 0,
+            ClickType.LEFT, InventoryAction.PICKUP_ALL);
+        listener.onInventoryClick(click);
+        assertEquals(expected, click.isCancelled());
     }
 
     private void join(Player joiningPlayer) {

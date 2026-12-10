@@ -129,7 +129,9 @@ public final class LoginCheckService {
 
         session.expiry = environment.schedule(() -> {
             if (sessions.get(playerId) == session) {
-                reject(playerId, "Время подтверждения истекло. Зайдите ещё раз.");
+                session.cancelTasks();
+                session.deadlineReached = true;
+                pollStatus(playerId, session, true);
             }
         }, 20L * 120);
 
@@ -137,44 +139,68 @@ public final class LoginCheckService {
     }
 
     private void schedulePoll(UUID playerId, LoginSession session) {
-        session.nextPoll = environment.schedule(() -> pollStatus(playerId, session), 20L * 3
+        session.nextPoll = environment.schedule(() -> pollStatus(playerId, session, false), 20L * 3
         );
     }
 
-    private void pollStatus(UUID playerId, LoginSession session) {
+    private void pollStatus(UUID playerId, LoginSession session, boolean finalCheck) {
         session.nextPoll = null;
-        if (sessions.get(playerId) != session) {
+        if (sessions.get(playerId) != session || session.deadlineReached != finalCheck) {
             return;
         }
 
         apiClient.loginStatus(playerId, session.requestId)
             .whenComplete((response, error) -> {
                 environment.execute(() -> {
-                    if (sessions.get(playerId) != session) {
+                    if (sessions.get(playerId) != session || session.deadlineReached != finalCheck) {
                         return;
                     }
 
                     if (error != null) {
-                        handlePollError(playerId, session, error);
+                        if (finalCheck) {
+                            handleFinalPollError(playerId, session, error);
+                        } else {
+                            handlePollError(playerId, session, error);
+                        }
                         return;
                     }
 
                     session.consecutiveFailures = 0;
+                    if (finalCheck && response.status() == LoginStatus.PENDING) {
+                        reject(playerId, "Время подтверждения истекло. Зайдите ещё раз.");
+                        return;
+                    }
                     applyStatus(playerId, session, response.status());
                 });
             });
     }
 
+    private void handleFinalPollError(UUID playerId, LoginSession session, Throwable error) {
+        Throwable cause = unwrapCompletionError(error);
+        if (cause instanceof LoginApiException apiError
+            && apiError.isTemporarilyUnavailable()
+            && session.consecutiveFailures >= 2) {
+            handleBotUnavailable(playerId);
+            return;
+        }
+        environment.logger().warning(
+            "Не удалось получить итоговый статус входа игрока " + playerId + ": " + cause);
+        reject(playerId, "Не удалось проверить подтверждение входа. Попробуйте позже.");
+    }
+
     private void handleBotUnavailable(UUID playerId) {
         environment.logger().warning(
             "Бот недоступен при входе игрока " + playerId
-            + ". Вход разрешен без подтверждения."
+                + ". Вход разрешен без подтверждения."
         );
         end(playerId);
     }
 
     private void reject(UUID playerId, String message) {
-        end(playerId);
+        LoginSession session = sessions.remove(playerId);
+        if (session != null) {
+            session.cancelTasks();
+        }
         environment.kick(playerId, message);
     }
 
@@ -196,7 +222,7 @@ public final class LoginCheckService {
             if (session.consecutiveFailures < 3) {
                 environment.logger().warning(
                     "Временный сбой опроса для игрока " + playerId
-                    + ". Сбоев подряд: " + session.consecutiveFailures + " из 3."
+                        + ". Сбоев подряд: " + session.consecutiveFailures + " из 3."
                 );
                 schedulePoll(playerId, session);
                 return;
@@ -247,6 +273,7 @@ public final class LoginCheckService {
         private final String ip;
         private String requestId;
         private int consecutiveFailures;
+        private boolean deadlineReached;
         private Runnable nextPoll;
         private Runnable expiry;
 
