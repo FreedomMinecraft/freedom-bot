@@ -93,15 +93,27 @@ public final class BotApiClient {
         LoginRequest body = new LoginRequest(playerId.toString(), ip);
 
         return postLoginRequest(loginUri, body, LoginResponse.class)
-            .thenApply(responce -> {
-                if (responce.result() == null) {
+            .thenApply(response -> {
+                if (response.result() == null) {
                     throw new LoginApiException("В ответе на вход отсутствует result", false);
                 }
-                if (responce.result() == LoginResult.CONFIRM_SENT
-                    && (responce.requestId() == null || responce.requestId().isBlank())) {
+                if (response.result() == LoginResult.CONFIRM_SENT
+                    && (response.requestId() == null || response.requestId().isBlank())) {
                     throw new LoginApiException("В ответе CONFIRM_SENT отсутствует requestId", false);
                 }
-                return responce;
+                return response;
+            });
+    }
+
+    public CompletableFuture<LoginStatusResponse> loginStatus(UUID playerId, String requestId) {
+        LoginStatusRequest body = new LoginStatusRequest(playerId.toString(), requestId);
+
+        return postLoginRequest(loginStatusUri, body, LoginStatusResponse.class)
+            .thenApply(response -> {
+                if (response.status() == null) {
+                    throw new LoginApiException("В ответе на опрос отсутствует status", false);
+                }
+                return response;
             });
     }
 
