@@ -54,11 +54,16 @@ public final class LoginCheckService {
                     }
 
                     if (error != null) {
+                        Throwable cause = unwrapCompletionError(error);
+                        if (cause instanceof LoginApiException apiError
+                            && apiError.isTemporarilyUnavailable()) {
+                            handleBotUnavailable(playerId);
+                            return;
+                        }
+
                         plugin.getLogger().warning(
-                            "Не удалось проверить вход игрока " + playerId + ": " + error
-                        );
-                        end(playerId);
-                        player.kickPlayer("Не удалось проверить вход. Попробуйте позже.");
+                            "Не удалось проверить вход игрока " + playerId + ": " + cause);
+                        reject(playerId, "Не удалось проверить код. Попробуйте позже.");
                         return;
                     }
 
@@ -118,6 +123,23 @@ public final class LoginCheckService {
             });
     }
 
+    private void handleBotUnavailable(UUID playerId) {
+        if (plugin.getServer().getPluginManager().isPluginEnabled("LiteBans")) {
+            plugin.getLogger().warning(
+                "Бот недоступен при входе игрока " + playerId
+                    + ". Проверка истории LiteBans еще не подключена."
+            );
+            reject(playerId, "Бот подтверждения недоступен. Попробуйте позже.");
+            return;
+        }
+
+        plugin.getLogger().warning(
+            "Бот недоступен при входе игрока " + playerId
+            + ". LiteBans не активен, вход разрешен."
+        );
+        end(playerId);
+    }
+
     private void reject(UUID playerId, String message) {
         end(playerId);
         Player player = Bukkit.getPlayer(playerId);
@@ -126,20 +148,32 @@ public final class LoginCheckService {
         }
     }
 
-    private void handlePollError(UUID playerId, LoginSession session, Throwable error) {
+    private static Throwable unwrapCompletionError(Throwable error) {
         Throwable cause = error;
-
         while (cause instanceof CompletionException && cause.getCause() != null) {
             cause = cause.getCause();
         }
+        return cause;
+    }
+
+    private void handlePollError(UUID playerId, LoginSession session, Throwable error) {
+        Throwable cause = unwrapCompletionError(error);
 
         if (cause instanceof LoginApiException apiError
             && apiError.isTemporarilyUnavailable()) {
             session.consecutiveFailures++;
+
             if (session.consecutiveFailures < 3) {
+                plugin.getLogger().warning(
+                    "Временный сбой опроса для игрока " + playerId
+                    + ". Сбоев подряд: " + session.consecutiveFailures + " из 3."
+                );
                 schedulePoll(playerId, session);
                 return;
             }
+
+            handleBotUnavailable(playerId);
+            return;
         }
 
         plugin.getLogger().warning(
