@@ -11,6 +11,7 @@ import ru.freedomminecraft.bot.privacy.ConsentRepository;
 import ru.freedomminecraft.bot.reply.*;
 import ru.freedomminecraft.common.api.login.LoginResult;
 import ru.freedomminecraft.common.api.login.status.LoginStatus;
+import ru.freedomminecraft.common.api.login.LoginResponse;
 
 public class LoginConfirmation implements CallbackHandler {
     private final LinkRepository links;
@@ -31,13 +32,24 @@ public class LoginConfirmation implements CallbackHandler {
         this.clock = clock;
     }
 
-    public synchronized LoginResult request(UUID playerId, String ip) {
+    public LoginResult request(UUID playerId, String ip) {
+        return requestWithId(playerId, ip).result();
+    }
+
+    public synchronized LoginResponse requestWithId(UUID playerId, String ip) {
+        return requestWithId(playerId, ip, 0).orElseThrow();
+    }
+
+    public synchronized java.util.Optional<LoginResponse> requestWithId(UUID playerId, String ip, long order) {
         AccountLink link = links.findByPlayer(playerId).orElse(null);
         if (link == null) {
-            return LoginResult.NOT_LINKED;
+            return java.util.Optional.of(new LoginResponse(LoginResult.NOT_LINKED, null));
         }
         if (!consents.hasConsent(link.userId())) {
             throw new IllegalStateException("Нет действующего согласия");
+        }
+        if (order != 0 && !attempts.acceptOrder(playerId, link.userId(), order)) {
+            return java.util.Optional.empty();
         }
         Instant now = clock.instant();
         LoginAttempt previous = attempts.findByPlayer(playerId).orElse(null);
@@ -45,11 +57,11 @@ public class LoginConfirmation implements CallbackHandler {
             if (previous != null && previous.statusAt(now) == LoginStatus.PENDING) {
                 attempts.save(previous.withStatus(LoginStatus.EXPIRED));
             }
-            return LoginResult.KNOWN_IP;
+            return java.util.Optional.of(new LoginResponse(LoginResult.KNOWN_IP, null));
         }
         if (previous != null && previous.userId() == link.userId()
             && previous.ip().equals(ip) && previous.statusAt(now) == LoginStatus.PENDING) {
-            return LoginResult.CONFIRM_SENT;
+            return java.util.Optional.of(new LoginResponse(LoginResult.CONFIRM_SENT, previous.requestId().toString()));
         }
         LoginAttempt attempt = new LoginAttempt(UUID.randomUUID(), playerId, link.userId(),
             ip, now, LoginStatus.PENDING);
@@ -60,7 +72,7 @@ public class LoginConfirmation implements CallbackHandler {
             attempts.save(attempt.withStatus(LoginStatus.EXPIRED));
             throw e;
         }
-        return LoginResult.CONFIRM_SENT;
+        return java.util.Optional.of(new LoginResponse(LoginResult.CONFIRM_SENT, attempt.requestId().toString()));
     }
 
     public synchronized LoginStatus status(UUID playerId) {
@@ -73,6 +85,14 @@ public class LoginConfirmation implements CallbackHandler {
             attempts.save(attempt.withStatus(status));
         }
         return status;
+    }
+
+    public synchronized LoginStatus status(UUID playerId, UUID requestId) {
+        LoginAttempt attempt = attempts.findByPlayer(playerId).orElse(null);
+        if (attempt == null || !attempt.requestId().equals(requestId)) {
+            return LoginStatus.EXPIRED;
+        }
+        return status(playerId);
     }
 
     private boolean stillLinked(LoginAttempt a) {

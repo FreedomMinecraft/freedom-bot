@@ -7,12 +7,16 @@ import java.util.Optional;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import ru.freedomminecraft.plugin.api.BotApiClient;
+import ru.freedomminecraft.plugin.api.LoginAttemptOrder;
 import ru.freedomminecraft.plugin.api.PingResult;
 import ru.freedomminecraft.plugin.command.BotPingCommand;
 import ru.freedomminecraft.plugin.command.Cooldown;
 import ru.freedomminecraft.plugin.command.TgLinkCommand;
+import ru.freedomminecraft.plugin.login.LoginCheckService;
+import ru.freedomminecraft.plugin.login.LoginListener;
 
 public final class FreedomPlugin extends JavaPlugin{
+    private LoginCheckService loginChecks;
 
     @Override
     public void onEnable() {
@@ -21,6 +25,11 @@ public final class FreedomPlugin extends JavaPlugin{
 
         Optional<BotApiClient> client = createClient();
         client.ifPresent(this::checkConnection);
+
+        client.ifPresent(apiClient -> {
+            loginChecks = new LoginCheckService(this, apiClient);
+            getServer().getPluginManager().registerEvents(new LoginListener(loginChecks), this);
+        });
 
         Cooldown cooldown = new Cooldown(
             Duration.ofSeconds(getConfig().getInt("cooldown-seconds")), System::currentTimeMillis);
@@ -34,6 +43,9 @@ public final class FreedomPlugin extends JavaPlugin{
 
     @Override
     public void onDisable() {
+        if (loginChecks != null) {
+            loginChecks.clear();
+        }
         getLogger().info("Плагин выключен");
     }
 
@@ -45,7 +57,8 @@ public final class FreedomPlugin extends JavaPlugin{
         }
         URI url = URI.create(getConfig().getString("bot-url", ""));
         Duration timeout = Duration.ofSeconds(getConfig().getInt("timeout-seconds"));
-        return Optional.of(new BotApiClient(url, key, timeout, getLogger()));
+        var order = new LoginAttemptOrder(getDataFolder().toPath().resolve("login-order.txt"));
+        return Optional.of(new BotApiClient(url, key, timeout, getLogger(), order));
     }
 
     private void checkConnection(BotApiClient client) {

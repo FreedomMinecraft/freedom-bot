@@ -24,8 +24,30 @@ public class JdbcLoginAttemptRepository implements LoginAttemptRepository {
             """;
         try (Statement statement = connection.createStatement()){
             statement.execute(sql);
+            statement.execute("""
+                CREATE TABLE IF NOT EXISTS login_attempt_order (
+                    player_id TEXT PRIMARY KEY, user_id BIGINT NOT NULL, latest BIGINT NOT NULL
+                )
+                """);
         } catch (SQLException e){
             throw new StorageException("Не удалось создать таблицу входов", e);
+        }
+    }
+
+    @Override
+    public synchronized boolean acceptOrder(UUID playerId, long userId, long order) {
+        String sql = """
+            INSERT INTO login_attempt_order(player_id, user_id, latest) VALUES (?, ?, ?)
+            ON CONFLICT(player_id) DO UPDATE SET user_id = excluded.user_id, latest = excluded.latest
+            WHERE excluded.latest > login_attempt_order.latest
+            """;
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, playerId.toString());
+            statement.setLong(2, userId);
+            statement.setLong(3, order);
+            return statement.executeUpdate() == 1;
+        } catch (SQLException e) {
+            throw new StorageException("Не удалось проверить порядок попыток входа", e);
         }
     }
 
@@ -89,9 +111,12 @@ public class JdbcLoginAttemptRepository implements LoginAttemptRepository {
     @Override
     public synchronized void deleteByUser(long userId){
         try (PreparedStatement s = connection.prepareStatement(
-            "DELETE FROM login_attempts WHERE user_id = ?")){
+            "DELETE FROM login_attempts WHERE user_id = ?");
+             PreparedStatement orders = connection.prepareStatement("DELETE FROM login_attempt_order WHERE user_id = ?")){
             s.setLong(1, userId);
             s.executeUpdate();
+            orders.setLong(1, userId);
+            orders.executeUpdate();
         } catch (SQLException e){
             throw new StorageException("Не удалось удалить запросы входа", e);
         }
