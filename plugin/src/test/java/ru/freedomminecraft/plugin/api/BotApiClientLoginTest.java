@@ -60,6 +60,38 @@ class BotApiClientLoginTest {
     }
 
     @Test
+    void restartedClientAdvancesPastPersistedOrdersRegardlessOfWallClock(
+        @org.junit.jupiter.api.io.TempDir java.nio.file.Path directory) throws Exception {
+        var file = directory.resolve("login-order.txt");
+        var url = URI.create("http://" + IP + ":" + server.getAddress().getPort());
+        var log = Logger.getLogger(getClass().getName());
+        reply = new Response(200, "{\"result\":\"KNOWN_IP\"}");
+
+        // Simulate SQLite containing a legacy number generated in the future (2100).
+        long highestAtBot = java.time.Instant.parse("2100-01-01T00:00:00Z").toEpochMilli() * 1000L;
+        var first = new BotApiClient(url, KEY, Duration.ofSeconds(2), log, new LoginAttemptOrder(file));
+        first.login(PLAYER, IP).join();
+        long issued = gson.fromJson(received.body(), LoginRequest.class).attemptOrder();
+        assertTrue(issued > highestAtBot);
+        long previouslyReserved = Long.parseLong(java.nio.file.Files.readString(file));
+
+        var restarted = new BotApiClient(url, KEY, Duration.ofSeconds(2), log, new LoginAttemptOrder(file));
+        restarted.login(PLAYER, IP).join();
+        assertTrue(gson.fromJson(received.body(), LoginRequest.class).attemptOrder() > previouslyReserved);
+    }
+
+    @Test
+    void invalidOrderFileStopsLoginBeforeSendingHttp(
+        @org.junit.jupiter.api.io.TempDir java.nio.file.Path directory) throws Exception {
+        var file = directory.resolve("login-order.txt");
+        java.nio.file.Files.writeString(file, "corrupt");
+        client = new BotApiClient(URI.create("http://" + IP + ":" + server.getAddress().getPort()),
+            KEY, Duration.ofSeconds(2), Logger.getLogger(getClass().getName()), new LoginAttemptOrder(file));
+        assertFalse(loginFailure().isTemporarilyUnavailable());
+        assertNull(received);
+    }
+
+    @Test
     void sendsLoginRequestAndReceivesRequestId() {
         reply = new Response(200, "{\"result\":\"CONFIRM_SENT\",\"requestId\":\"check-1\"}");
 

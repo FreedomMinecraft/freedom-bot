@@ -27,6 +27,7 @@ public final class BotApiClient {
     private static final java.util.concurrent.atomic.AtomicLong LAST_ORDER =
         new java.util.concurrent.atomic.AtomicLong();
 
+    private final java.util.function.LongSupplier nextOrder;
     private final HttpClient http;
     private final URI pingUri;
     private final URI linkUri;
@@ -38,6 +39,13 @@ public final class BotApiClient {
     private final Logger log;
 
     public BotApiClient(URI botUrl, String apiKey, Duration timeout, Logger log) {
+        this(botUrl, apiKey, timeout, log,
+            () -> LAST_ORDER.updateAndGet(last -> Math.max(System.currentTimeMillis() * 1000L, last + 1)));
+    }
+
+    public BotApiClient(URI botUrl, String apiKey, Duration timeout, Logger log,
+                        java.util.function.LongSupplier nextOrder) {
+        this.nextOrder = java.util.Objects.requireNonNull(nextOrder);
         String scheme = botUrl.getScheme();
         if (!"https".equals(scheme) && !"http".equals(scheme)) {
             throw new IllegalArgumentException(
@@ -94,8 +102,14 @@ public final class BotApiClient {
     }
 
     public CompletableFuture<LoginResponse> login(UUID playerId, String ip) {
-        LoginRequest body = new LoginRequest(playerId.toString(), ip,
-            LAST_ORDER.updateAndGet(last -> Math.max(System.currentTimeMillis() * 1000L, last + 1)));
+        long order;
+        try {
+            order = nextOrder.getAsLong();
+        } catch (IllegalStateException error) {
+            return CompletableFuture.failedFuture(
+                new LoginApiException("Не удалось сохранить номер попытки входа", false, error));
+        }
+        LoginRequest body = new LoginRequest(playerId.toString(), ip, order);
 
         return postLoginRequest(loginUri, body, LoginResponse.class)
             .thenApply(response -> {

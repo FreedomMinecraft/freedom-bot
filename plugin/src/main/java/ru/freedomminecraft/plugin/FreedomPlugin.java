@@ -7,6 +7,7 @@ import java.util.Optional;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import ru.freedomminecraft.plugin.api.BotApiClient;
+import ru.freedomminecraft.plugin.api.LoginAttemptOrder;
 import ru.freedomminecraft.plugin.api.PingResult;
 import ru.freedomminecraft.plugin.command.BotPingCommand;
 import ru.freedomminecraft.plugin.command.Cooldown;
@@ -56,7 +57,8 @@ public final class FreedomPlugin extends JavaPlugin{
         }
         URI url = URI.create(getConfig().getString("bot-url", ""));
         Duration timeout = Duration.ofSeconds(getConfig().getInt("timeout-seconds"));
-        return Optional.of(new BotApiClient(url, key, timeout, getLogger()));
+        var order = new LoginAttemptOrder(getDataFolder().toPath().resolve("login-order.txt"));
+        return Optional.of(new BotApiClient(url, key, timeout, getLogger(), order));
     }
 
     private void checkConnection(BotApiClient client) {
