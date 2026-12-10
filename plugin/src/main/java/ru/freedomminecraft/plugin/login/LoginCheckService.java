@@ -131,7 +131,9 @@ public final class LoginCheckService {
             if (sessions.get(playerId) == session) {
                 session.cancelTasks();
                 session.deadlineReached = true;
-                pollStatus(playerId, session, true);
+                if (!session.pollInFlight) {
+                    pollStatus(playerId, session, true);
+                }
             }
         }, 20L * 120);
 
@@ -145,34 +147,47 @@ public final class LoginCheckService {
 
     private void pollStatus(UUID playerId, LoginSession session, boolean finalCheck) {
         session.nextPoll = null;
-        if (sessions.get(playerId) != session || session.deadlineReached != finalCheck) {
+        if (sessions.get(playerId) != session || session.pollInFlight) {
             return;
         }
 
+        session.pollInFlight = true;
         apiClient.loginStatus(playerId, session.requestId)
-            .whenComplete((response, error) -> {
-                environment.execute(() -> {
-                    if (sessions.get(playerId) != session || session.deadlineReached != finalCheck) {
-                        return;
-                    }
+            .whenComplete((response, error) -> environment.execute(() -> {
+                if (sessions.get(playerId) != session) {
+                    return;
+                }
+                session.pollInFlight = false;
 
-                    if (error != null) {
-                        if (finalCheck) {
-                            handleFinalPollError(playerId, session, error);
-                        } else {
-                            handlePollError(playerId, session, error);
-                        }
-                        return;
+                if (error != null) {
+                    if (finalCheck) {
+                        handleFinalPollError(playerId, session, error);
+                    } else if (session.deadlineReached && isTemporaryPollError(error)) {
+                        session.consecutiveFailures++;
+                        pollStatus(playerId, session, true);
+                    } else {
+                        handlePollError(playerId, session, error);
                     }
+                    return;
+                }
 
-                    session.consecutiveFailures = 0;
-                    if (finalCheck && response.status() == LoginStatus.PENDING) {
+                session.consecutiveFailures = 0;
+                LoginStatus status = response.status();
+                if (status == LoginStatus.PENDING && session.deadlineReached) {
+                    if (finalCheck) {
                         reject(playerId, "Время подтверждения истекло. Зайдите ещё раз.");
-                        return;
+                    } else {
+                        pollStatus(playerId, session, true);
                     }
-                    applyStatus(playerId, session, response.status());
-                });
-            });
+                    return;
+                }
+                applyStatus(playerId, session, status);
+            }));
+    }
+
+    private static boolean isTemporaryPollError(Throwable error) {
+        return unwrapCompletionError(error) instanceof LoginApiException apiError
+            && apiError.isTemporarilyUnavailable();
     }
 
     private void handleFinalPollError(UUID playerId, LoginSession session, Throwable error) {
@@ -274,6 +289,7 @@ public final class LoginCheckService {
         private String requestId;
         private int consecutiveFailures;
         private boolean deadlineReached;
+        private boolean pollInFlight;
         private Runnable nextPoll;
         private Runnable expiry;
 

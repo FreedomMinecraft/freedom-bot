@@ -2,6 +2,8 @@ package ru.freedomminecraft.plugin.login;
 
 import java.net.InetSocketAddress;
 
+import com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent;
+
 import io.papermc.paper.event.player.AsyncChatEvent;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
@@ -135,6 +137,11 @@ public final class LoginListener implements Listener{
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onInventoryClick(InventoryClickEvent event) {
         cancelIfFrozen(event, event.getWhoClicked());
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onRecipeBookClick(PlayerRecipeBookClickEvent event) {
+        cancelIfFrozen(event, event.getPlayer());
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)

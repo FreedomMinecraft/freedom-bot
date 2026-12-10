@@ -10,11 +10,13 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Logger;
 
+import com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent;
 import io.papermc.paper.chat.ChatRenderer;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import net.kyori.adventure.chat.SignedMessage;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.block.Block;
@@ -135,6 +137,22 @@ class LoginListenerTest {
 
         service.end(PLAYER_ID);
         assertGameplayEventsCancelled(false);
+    }
+
+    @Test
+    void recipeBookClicksAreBlockedOnlyDuringTheCheck() {
+        join(player);
+        var recipe = NamespacedKey.minecraft("crafting_table");
+        for (boolean shiftClick : new boolean[] { false, true }) {
+            var frozenClick = new PlayerRecipeBookClickEvent(player, recipe, shiftClick);
+            listener.onRecipeBookClick(frozenClick);
+            assertTrue(frozenClick.isCancelled());
+        }
+
+        service.end(PLAYER_ID);
+        var releasedClick = new PlayerRecipeBookClickEvent(player, recipe, true);
+        listener.onRecipeBookClick(releasedClick);
+        assertFalse(releasedClick.isCancelled());
     }
 
     private void assertGameplayEventsCancelled(boolean expected) {

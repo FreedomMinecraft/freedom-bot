@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Logger;
 
 import org.junit.jupiter.api.AfterEach;
@@ -26,6 +27,7 @@ class LoginCheckServiceTest {
     private static final long POLL_TICKS = 60;
     private static final long EXPIRY_TICKS = 2400;
 
+    private final AtomicInteger statusRequests = new AtomicInteger();
     private final TestEnvironment environment = new TestEnvironment();
     private volatile Response login = new Response(200, "{\"result\":\"CONFIRM_SENT\",\"requestId\":\"check-1\"}");
     private volatile Response status = new Response(200, "{\"status\":\"PENDING\"}");
@@ -39,7 +41,10 @@ class LoginCheckServiceTest {
             try (exchange) {
                 Response response = switch (exchange.getRequestURI().getPath()) {
                     case "/api/login" -> login;
-                    case "/api/login/status" -> status;
+                    case "/api/login/status" -> {
+                        statusRequests.incrementAndGet();
+                        yield status;
+                    }
                     default -> new Response(404, "{}");
                 };
                 byte[] body = response.body().getBytes(StandardCharsets.UTF_8);
@@ -130,6 +135,43 @@ class LoginCheckServiceTest {
 
         environment.takeCallback().run();
         assertReleased();
+    }
+
+    @Test
+    void queuedConfirmationSurvivesDeadlineEvenIfBotIsNowUnavailable() throws Exception {
+        begin();
+        setStatus("CONFIRMED");
+        environment.runTimer(POLL_TICKS);
+        Runnable confirmation = environment.takeCallback();
+
+        status = new Response(503, "{}");
+        environment.runTimer(EXPIRY_TICKS);
+        assertTrue(service.isFrozen(PLAYER));
+        confirmation.run();
+
+        assertReleased();
+        assertNull(environment.callbacks.poll(300, TimeUnit.MILLISECONDS));
+        assertEquals(1, statusRequests.get());
+    }
+
+    @Test
+    void queuedDenialSurvivesDeadlineAfterTwoTemporaryFailures() throws Exception {
+        begin();
+        status = new Response(503, "{}");
+        poll();
+        poll();
+
+        setStatus("DENIED");
+        environment.runTimer(POLL_TICKS);
+        Runnable denial = environment.takeCallback();
+
+        status = new Response(503, "{}");
+        environment.runTimer(EXPIRY_TICKS);
+        denial.run();
+
+        assertRejected();
+        assertNull(environment.callbacks.poll(300, TimeUnit.MILLISECONDS));
+        assertEquals(3, statusRequests.get());
     }
 
     @Test
