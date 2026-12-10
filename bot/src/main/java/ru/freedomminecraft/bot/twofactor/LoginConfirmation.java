@@ -1,0 +1,144 @@
+package ru.freedomminecraft.bot.twofactor;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import ru.freedomminecraft.bot.callback.*;
+import ru.freedomminecraft.bot.format.Html;
+import ru.freedomminecraft.bot.link.account.*;
+import ru.freedomminecraft.bot.privacy.ConsentRepository;
+import ru.freedomminecraft.bot.reply.*;
+import ru.freedomminecraft.common.api.login.LoginResult;
+import ru.freedomminecraft.common.api.login.status.LoginStatus;
+
+public class LoginConfirmation implements CallbackHandler {
+    private final LinkRepository links;
+    private final ConsentRepository consents;
+    private final TrustedIpRepository trustedIps;
+    private final LoginAttemptRepository attempts;
+    private final MessageSender sender;
+    private final Clock clock;
+
+    public LoginConfirmation(LinkRepository links, ConsentRepository consents,
+                             TrustedIpRepository trustedIps, LoginAttemptRepository attempts,
+                             MessageSender sender, Clock clock) {
+        this.links = links;
+        this.consents = consents;
+        this.trustedIps = trustedIps;
+        this.attempts = attempts;
+        this.sender = sender;
+        this.clock = clock;
+    }
+
+    public synchronized LoginResult request(UUID playerId, String ip) {
+        AccountLink link = links.findByPlayer(playerId).orElse(null);
+        if (link == null) {
+            return LoginResult.NOT_LINKED;
+        }
+        if (!consents.hasConsent(link.userId())) {
+            throw new IllegalStateException("Нет действующего согласия");
+        }
+        Instant now = clock.instant();
+        LoginAttempt previous = attempts.findByPlayer(playerId).orElse(null);
+        if (trustedIps.isTrusted(link.userId(), playerId, ip)) {
+            if (previous != null && previous.statusAt(now) == LoginStatus.PENDING) {
+                attempts.save(previous.withStatus(LoginStatus.EXPIRED));
+            }
+            return LoginResult.KNOWN_IP;
+        }
+        if (previous != null && previous.userId() == link.userId()
+            && previous.ip().equals(ip) && previous.statusAt(now) == LoginStatus.PENDING) {
+            return LoginResult.CONFIRM_SENT;
+        }
+        LoginAttempt attempt = new LoginAttempt(UUID.randomUUID(), playerId, link.userId(),
+            ip, now, LoginStatus.PENDING);
+        attempts.save(attempt);
+        try {
+            sender.send(link.userId(), question(attempt, link.nick()));
+        } catch (RuntimeException e) {
+            attempts.save(attempt.withStatus(LoginStatus.EXPIRED));
+            throw e;
+        }
+        return LoginResult.CONFIRM_SENT;
+    }
+
+    public synchronized LoginStatus status(UUID playerId) {
+        LoginAttempt attempt = attempts.findByPlayer(playerId).orElse(null);
+        if (attempt == null || !stillLinked(attempt)) {
+            return LoginStatus.EXPIRED;
+        }
+        LoginStatus status = attempt.statusAt(clock.instant());
+        if (status != attempt.status()) {
+            attempts.save(attempt.withStatus(status));
+        }
+        return status;
+    }
+
+    private boolean stillLinked(LoginAttempt a) {
+        return consents.hasConsent(a.userId())
+            && links.findByUser(a.userId())
+            .map(link -> link.playerId().equals(a.playerId())).orElse(false);
+    }
+
+    @Override
+    public String prefix() {
+        return "login";
+    }
+
+    private Reply question(LoginAttempt a, String nick) {
+        InlineButton yes = new InlineButton("Это я", callbackData("yes:" + a.requestId()));
+        InlineButton no = new InlineButton("Не я", callbackData("no:" + a.requestId()));
+        return Reply.withKeyboard(
+            "Вход на сервер в аккаунт " + Html.bold(nick) + " с нового IP "
+                + Html.code(a.ip()) + ". Это вы? У вас 2 минуты.",
+            new InlineKeyboard(List.of(List.of(yes, no))));
+    }
+
+    @Override
+    public synchronized CallbackResult handle(CallbackContext context) {
+        if (context.chatId() != context.userId()) {
+            return CallbackResult.notice("Запрос устарел.");
+        }
+        String[] parts = context.payload().split(":", 2);
+        if (parts.length != 2 || !(parts[0].equals("yes") || parts[0].equals("no"))) {
+            return CallbackResult.notice("Запрос устарел.");
+        }
+        UUID requestId;
+        try {
+            requestId = UUID.fromString(parts[1]);
+        } catch (IllegalArgumentException e) {
+            return CallbackResult.notice("Запрос устарел.");
+        }
+        LoginAttempt a = attempts.findByRequest(requestId).orElse(null);
+        if (a == null || a.userId() != context.userId() || !stillLinked(a)) {
+            return CallbackResult.notice("Запрос устарел.");
+        }
+        if (status(a.playerId()) != LoginStatus.PENDING) {
+            return CallbackResult.notice("Запрос устарел.");
+        }
+        if (parts[0].equals("no")) {
+            attempts.save(a.withStatus(LoginStatus.DENIED));
+            return CallbackResult.update(Reply.of(
+                "Вход отклонён. Если это были не вы, смените пароль на сервере."));
+        }
+        trustedIps.remember(a.userId(), a.playerId(), a.ip());
+        attempts.save(a.withStatus(LoginStatus.CONFIRMED));
+        return CallbackResult.update(Reply.of("Вход подтверждён, IP запомнен."));
+    }
+
+    public synchronized String describeAttempt(long userId) {
+        return links.findByUser(userId)
+            .flatMap(link -> attempts.findByPlayer(link.playerId()))
+            .filter(a -> a.userId() == userId)
+            .map(a -> Html.code(a.ip()) + " — " + a.statusAt(clock.instant())
+                + ", " + a.createdAt() + ", ID " + Html.code(a.requestId().toString()))
+            .orElse("нет");
+    }
+
+    public synchronized boolean unlink(long userId) {
+        attempts.deleteByUser(userId);
+        trustedIps.deleteByUser(userId);
+        return links.unlink(userId);
+    }
+}
