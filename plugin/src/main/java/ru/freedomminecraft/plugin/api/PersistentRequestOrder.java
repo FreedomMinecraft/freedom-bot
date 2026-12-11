@@ -8,17 +8,22 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.function.LongSupplier;
 
-/** One running Paper server owns this data directory. */
-public final class LoginAttemptOrder implements LongSupplier {
-    // Above the epoch-microsecond orders used by previous releases.
-    private static final long FIRST_RANGE = 1L << 62;
+/** Один экземпляр сервера владеет файлом счётчика. */
+public final class PersistentRequestOrder implements LongSupplier {
+    private static final long LOGIN_INITIAL_ORDER = 1L << 62;
     private static final long RANGE_SIZE = 65_536;
     private final Path file;
+    private final long initialOrder;
     private long issued;
     private long reserved;
 
-    public LoginAttemptOrder(Path file) {
+    public static PersistentRequestOrder forLogin(Path file) {
+        return new PersistentRequestOrder(file, LOGIN_INITIAL_ORDER);
+    }
+
+    public PersistentRequestOrder(Path file, long initialOrder) {
         this.file = file.toAbsolutePath();
+        this.initialOrder = initialOrder;
     }
 
     @Override
@@ -27,7 +32,7 @@ public final class LoginAttemptOrder implements LongSupplier {
             try {
                 reserveRange();
             } catch (IOException | ArithmeticException | NumberFormatException error) {
-                throw new IllegalStateException("Cannot reserve login attempt numbers", error);
+                throw new IllegalStateException("Не удалось зарезервировать номера в " + file, error);
             }
         }
         return ++issued;
@@ -41,13 +46,14 @@ public final class LoginAttemptOrder implements LongSupplier {
             if (reserved != 0) {
                 throw missing;
             }
-            previous = FIRST_RANGE;
+            previous = initialOrder;
         }
-        if (previous < Math.max(FIRST_RANGE, reserved)) {
-            throw new IOException("Invalid login order watermark");
+        if (previous < Math.max(initialOrder, reserved)) {
+            throw new IOException("Некорректная верхняя граница счетчика");
         }
-        long limit = Math.addExact(previous, RANGE_SIZE);
-        Path temporary = Files.createTempFile(file.getParent(), "login-order-", ".tmp");
+
+        long limit =  Math.addExact(previous, RANGE_SIZE);
+        Path temporary = Files.createTempFile(file.getParent(), "request-order-", ".tmp");
         try {
             Files.writeString(temporary, Long.toString(limit), StandardOpenOption.WRITE, StandardOpenOption.SYNC);
             Files.move(temporary, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);

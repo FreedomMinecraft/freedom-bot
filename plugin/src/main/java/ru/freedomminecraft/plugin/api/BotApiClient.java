@@ -21,6 +21,8 @@ import ru.freedomminecraft.common.api.login.status.LoginStatusResponse;
 import ru.freedomminecraft.common.api.link.LinkRequest;
 import ru.freedomminecraft.common.api.link.LinkResponse;
 import ru.freedomminecraft.common.api.BotApi;
+import ru.freedomminecraft.common.api.guide.ClanSnapshotRequest;
+import ru.freedomminecraft.common.api.guide.RaceSnapshotRequest;
 
 public final class BotApiClient {
 
@@ -33,6 +35,8 @@ public final class BotApiClient {
     private final URI linkUri;
     private final URI loginUri;
     private final URI loginStatusUri;
+    private final URI racesUri;
+    private final URI clansUri;
     private final Gson gson = new Gson();
     private final String apiKey;
     private final Duration timeout;
@@ -61,6 +65,8 @@ public final class BotApiClient {
         this.linkUri = botUrl.resolve(BotApi.LINK_PATH);
         this.loginUri = botUrl.resolve(BotApi.LOGIN_PATH);
         this.loginStatusUri = botUrl.resolve(BotApi.LOGIN_STATUS_PATH);
+        this.racesUri = botUrl.resolve(BotApi.RACE_SNAPSHOT_PATH);
+        this.clansUri = botUrl.resolve(BotApi.CLAN_SNAPSHOT_PATH);
         this.apiKey = apiKey.strip();
         this.timeout = timeout;
         this.log = log;
@@ -151,20 +157,9 @@ public final class BotApiClient {
     }
 
     private <T> CompletableFuture<T> postLoginRequest(URI uri, Object body, Class<T> responseType) {
-        HttpRequest request = HttpRequest.newBuilder(uri)
-            .header(BotApi.KEY_HEADER, apiKey)
-            .header("Content-Type", "application/json")
-            .timeout(timeout)
-            .POST(HttpRequest.BodyPublishers.ofString(gson.toJson(body)))
-            .build();
-        CompletableFuture<HttpResponse<String>> exchange =
-            http.sendAsync(request, HttpResponse.BodyHandlers.ofString());
-        return exchange.copy()
-            .orTimeout(timeout.toNanos(), TimeUnit.NANOSECONDS)
+        return sendPost(uri, body, HttpResponse.BodyHandlers.ofString())
             .exceptionally(error -> {
-                exchange.cancel(true);
-                throw new LoginApiException("Не удалось связаться с ботом", true, error);
-            })
+                throw new LoginApiException("Не удалось связаться с ботом", true, error);})
             .thenApply(response -> {
                 int status = response.statusCode();
                 if (status != 200) {
@@ -204,5 +199,43 @@ public final class BotApiClient {
         public boolean isTemporarilyUnavailable() {
             return temporarilyUnavailable;
         }
+    }
+
+    public CompletableFuture<Void> publishRaces(RaceSnapshotRequest snapshot) {
+        return publishSnapshot(racesUri, snapshot);
+    }
+
+    public CompletableFuture<Void> publishClans(ClanSnapshotRequest snapshot) {
+        return publishSnapshot(clansUri, snapshot);
+    }
+
+    private CompletableFuture<Void> publishSnapshot(URI uri, Object snapshot) {
+        return sendPost(uri, snapshot, HttpResponse.BodyHandlers.discarding())
+            .thenAccept(response -> {
+                if (response.statusCode() != 204) {
+                    throw new IllegalStateException(
+                        "Бот ответил на " + uri.getPath() + " кодом HTTP " + response.statusCode());
+                }
+            });
+    }
+
+    private <T> CompletableFuture<HttpResponse<T>> sendPost(
+        URI uri, Object body, HttpResponse.BodyHandler<T> bodyHandler
+    ) {
+        HttpRequest request = HttpRequest.newBuilder(uri)
+            .header(BotApi.KEY_HEADER, apiKey)
+            .header("Content-Type", "application/json")
+            .timeout(timeout)
+            .POST(HttpRequest.BodyPublishers.ofString(gson.toJson(body)))
+            .build();
+
+        CompletableFuture<HttpResponse<T>> exchange = http.sendAsync(request, bodyHandler);
+        return exchange.copy()
+            .orTimeout(timeout.toNanos(), TimeUnit.NANOSECONDS)
+            .whenComplete((response, error) -> {
+                if (error != null) {
+                    exchange.cancel(true);
+                }
+            });
     }
 }

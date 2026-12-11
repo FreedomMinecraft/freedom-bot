@@ -5,9 +5,11 @@ import java.time.Duration;
 import java.util.Optional;
 
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scheduler.BukkitTask;
 
 import ru.freedomminecraft.plugin.api.BotApiClient;
-import ru.freedomminecraft.plugin.api.LoginAttemptOrder;
+import ru.freedomminecraft.plugin.api.PersistentRequestOrder;
+import ru.freedomminecraft.plugin.guide.GuideDataSync;
 import ru.freedomminecraft.plugin.api.PingResult;
 import ru.freedomminecraft.plugin.command.BotPingCommand;
 import ru.freedomminecraft.plugin.command.Cooldown;
@@ -17,6 +19,7 @@ import ru.freedomminecraft.plugin.login.LoginListener;
 
 public final class FreedomPlugin extends JavaPlugin{
     private LoginCheckService loginChecks;
+    private BukkitTask guideSyncTask;
 
     @Override
     public void onEnable() {
@@ -29,6 +32,11 @@ public final class FreedomPlugin extends JavaPlugin{
         client.ifPresent(apiClient -> {
             loginChecks = new LoginCheckService(this, apiClient);
             getServer().getPluginManager().registerEvents(new LoginListener(loginChecks), this);
+
+            var guideOrder = new PersistentRequestOrder(
+                getDataFolder().toPath().resolve("guide-order.txt"), 0
+            );
+            guideSyncTask = GuideDataSync.start(this, apiClient, guideOrder);
         });
 
         Cooldown cooldown = new Cooldown(
@@ -43,6 +51,10 @@ public final class FreedomPlugin extends JavaPlugin{
 
     @Override
     public void onDisable() {
+        if (guideSyncTask != null) {
+            guideSyncTask.cancel();
+        }
+
         if (loginChecks != null) {
             loginChecks.clear();
         }
@@ -57,7 +69,8 @@ public final class FreedomPlugin extends JavaPlugin{
         }
         URI url = URI.create(getConfig().getString("bot-url", ""));
         Duration timeout = Duration.ofSeconds(getConfig().getInt("timeout-seconds"));
-        var order = new LoginAttemptOrder(getDataFolder().toPath().resolve("login-order.txt"));
+        var order = PersistentRequestOrder.forLogin(
+            getDataFolder().toPath().resolve("login-order.txt"));
         return Optional.of(new BotApiClient(url, key, timeout, getLogger(), order));
     }
 
