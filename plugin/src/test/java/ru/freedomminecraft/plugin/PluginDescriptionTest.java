@@ -3,6 +3,7 @@ package ru.freedomminecraft.plugin;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.InputStream;
 
@@ -30,5 +31,13 @@ class PluginDescriptionTest {
     @Test
     void versionIsSubstitutedByMaven() {
         assertFalse(description.getVersion().contains("${"));
+    }
+
+    @Test
+    void guidePluginsAreOptionalDependencies() {
+        for (String plugin : new String[] { "Origins-Reborn", "UltimateClans" }) {
+            assertTrue(description.getSoftDepend().contains(plugin));
+            assertFalse(description.getDepend().contains(plugin));
+        }
     }
 }
