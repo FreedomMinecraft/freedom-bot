@@ -124,19 +124,6 @@ public final class GuideDataSync {
         }
     }
 
-    private CompletableFuture<Void> publish(
-        Optional<List<RaceCount>> races, Optional<List<ClanInfo>> clans
-    ) {
-        long revision = nextRevision.getAsLong();
-
-        return CompletableFuture.allOf(
-            races.map(items -> environment.publishRaces(new RaceSnapshotRequest(revision, items)))
-                .orElseGet(() -> CompletableFuture.completedFuture(null)),
-            clans.map(items -> environment.publishClans(new ClanSnapshotRequest(revision, items)))
-                .orElseGet(() -> CompletableFuture.completedFuture(null))
-        );
-    }
-
     interface Environment {
         Optional<List<RaceCount>> collectRaces();
         Optional<List<ClanInfo>> collectClans();
