@@ -1,6 +1,7 @@
 package ru.freedomminecraft.bot.telegram;
 
 import java.util.Optional;
+import java.util.ArrayList;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -12,6 +13,9 @@ import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.api.objects.message.MaybeInaccessibleMessage;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 import org.telegram.telegrambots.meta.generics.TelegramClient;
+import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageText;
+import org.telegram.telegrambots.meta.api.objects.message.Message;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
 
 import ru.freedomminecraft.bot.callback.CallbackDispatcher;
 import ru.freedomminecraft.bot.callback.CallbackResult;
@@ -75,7 +79,26 @@ public class TelegramBot extends DefaultLongPollingUpdateConsumer{
         CallbackResult result = callbacks.dispatch(chatId, userId, messageId, query.getData());
         execute(ReplyConverter.toAnswer(query.getId(), result), chatId);
         if (result.update().isPresent()) {
-            execute(ReplyConverter.toEditMessage(chatId, messageId, result.update().get()), chatId);
+            EditMessageText edit = ReplyConverter.toEditMessage(chatId, messageId, result.update().get());
+            if (query.getData().startsWith("sub:") && message instanceof Message original) {
+                keepSubscriptionBackButton(original, edit);
+            }
+            execute(edit, chatId);
+        }
+    }
+
+    private static void keepSubscriptionBackButton(Message original, EditMessageText edit) {
+        InlineKeyboardMarkup originalMarkup = original.getReplyMarkup();
+        InlineKeyboardMarkup updatedMarkup = edit.getReplyMarkup();
+        if (originalMarkup == null || updatedMarkup == null || originalMarkup.getKeyboard().isEmpty()) {
+            return;
+        }
+
+        var lastRow = originalMarkup.getKeyboard().getLast();
+        if (lastRow.size() == 1 && "menu:section.MAIN".equals(lastRow.getFirst().getCallbackData())) {
+            var rows = new ArrayList<>(updatedMarkup.getKeyboard());
+            rows.add(lastRow);
+            edit.setReplyMarkup(new InlineKeyboardMarkup(rows));
         }
     }
 
