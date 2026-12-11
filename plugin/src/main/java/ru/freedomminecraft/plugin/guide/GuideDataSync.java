@@ -7,6 +7,7 @@ import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.function.Function;
 
 import me.ulrich.clans.Clans;
 import org.bukkit.plugin.Plugin;
@@ -26,7 +27,8 @@ public final class GuideDataSync {
     private final Environment environment;
     private final Logger log;
     private final LongSupplier nextRevision;
-    private CompletableFuture<Void> pending = CompletableFuture.completedFuture(null);
+    private CompletableFuture<Void> pendingRaces = CompletableFuture.completedFuture(null);
+    private CompletableFuture<Void> pendingClans = CompletableFuture.completedFuture(null);
 
     GuideDataSync(Environment environment, Logger log, LongSupplier nextRevision) {
         this.environment = environment;
@@ -76,20 +78,39 @@ public final class GuideDataSync {
     }
 
     void sync() {
+        pendingRaces = syncSnapshot(
+            pendingRaces,
+            "рас",
+            environment::collectRaces,
+            items -> environment.publishRaces(new RaceSnapshotRequest(nextRevision.getAsLong(), items))
+        );
+        pendingClans = syncSnapshot(
+            pendingClans,
+            "кланов",
+            environment::collectClans,
+            items -> environment.publishClans(new ClanSnapshotRequest(nextRevision.getAsLong(), items))
+        );
+    }
+
+    private <T> CompletableFuture<Void> syncSnapshot(
+        CompletableFuture<Void> pending,
+        String data,
+        Supplier<Optional<List<T>>> collector,
+        Function<List<T>, CompletableFuture<Void>> publish
+    ) {
         if (!pending.isDone()) {
-            return;
+            return pending;
         }
 
-        Optional<List<RaceCount>> races = collect("рас", environment::collectRaces);
-        Optional<List<ClanInfo>> clans = collect("кланов", environment::collectClans);
-        if (races.isEmpty() && clans.isEmpty()) {
-            return;
+        Optional<List<T>> items = collect(data, collector);
+        if (items.isEmpty()) {
+            return pending;
         }
 
-        pending = CompletableFuture.completedFuture(null)
-            .thenComposeAsync(ignored -> publish(races, clans), environment::executeAsync)
+        return CompletableFuture.completedFuture(items.get())
+            .thenComposeAsync(publish, environment::executeAsync)
             .exceptionally(error -> {
-                log.log(Level.WARNING, "Не удалось обновить путеводитель", error);
+                log.log(Level.WARNING, "Не удалось отправить снимок " + data, error);
                 return null;
             });
     }

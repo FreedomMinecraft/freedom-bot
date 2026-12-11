@@ -44,34 +44,34 @@ class GuideDataSyncTest {
     }
 
     @Test
-    void skipsOverlappingCyclesAndResumesAfterARejectedSnapshot() {
+    void keepsPublishingRacesWhileClanRequestIsPending() {
         var clanReply = new CompletableFuture<Void>();
         environment.clanReply = clanReply;
 
         sync.sync();
         sync.sync();
-        assertEquals(1, environment.tasks.size());
-        environment.tasks.remove().run();
+        runScheduledTasks();
 
-        assertEquals(
-            List.of(new RaceSnapshotRequest(1, List.of(new RaceCount("Человек", 4)))),
-            environment.sentRaces
-        );
-        assertEquals(List.of(new ClanSnapshotRequest(1, List.of())), environment.sentClans);
+        assertEquals(1, environment.sentRaces.size());
+        assertEquals(1, environment.sentClans.size());
 
+        environment.races = Optional.of(List.of(new RaceCount("Человек", 5)));
         sync.sync();
-        assertTrue(environment.tasks.isEmpty());
+        runScheduledTasks();
+
+        assertEquals(2, environment.sentRaces.size());
+        assertEquals(List.of(new RaceCount("Человек", 5)), environment.sentRaces.get(1).races());
+        assertTrue(environment.sentRaces.get(1).revision() > environment.sentRaces.get(0).revision());
+        assertEquals(1, environment.sentClans.size());
 
         clanReply.completeExceptionally(new IllegalStateException("HTTP 409"));
         environment.clanReply = CompletableFuture.completedFuture(null);
 
         sync.sync();
-        environment.tasks.remove().run();
+        runScheduledTasks();
 
-        assertEquals(List.of(1L, 2L),
-            environment.sentRaces.stream().map(RaceSnapshotRequest::revision).toList());
-        assertEquals(List.of(1L, 2L),
-            environment.sentClans.stream().map(ClanSnapshotRequest::revision).toList());
+        assertEquals(2, environment.sentClans.size());
+        assertTrue(environment.sentClans.get(1).revision() > environment.sentClans.get(0).revision());
     }
 
     @Test
@@ -91,6 +91,12 @@ class GuideDataSyncTest {
         Logger logger = Logger.getAnonymousLogger();
         logger.setLevel(Level.OFF);
         return logger;
+    }
+
+    private void runScheduledTasks() {
+        while (!environment.tasks.isEmpty()) {
+            environment.tasks.remove().run();
+        }
     }
 
     private static final class TestEnvironment implements GuideDataSync.Environment {
