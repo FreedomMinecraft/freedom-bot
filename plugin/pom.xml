@@ -23,6 +23,10 @@
             <id>papermc</id>
             <url>https://repo.papermc.io/repository/maven-public/</url>
         </repository>
+        <repository>
+            <id>modrinth</id>
+            <url>https://api.modrinth.com/maven</url>
+        </repository>
     </repositories>
 
     <dependencies>
@@ -36,6 +40,18 @@
         <dependency>
             <groupId>ru.freedomminecraft</groupId>
             <artifactId>common</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>maven.modrinth</groupId>
+            <artifactId>17wKhP5n</artifactId>
+            <version>XneO23OF</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.github.ulrichbr</groupId>
+            <artifactId>UltimateClans</artifactId>
+            <version>9.3.0-REV-1.0-RELEASE</version>
+            <scope>provided</scope>
         </dependency>
     </dependencies>
 
