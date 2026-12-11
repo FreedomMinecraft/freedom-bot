@@ -13,6 +13,10 @@ public final class BotApi {
     public static final String LOGIN_PATH = "/api/login";
     /** Адрес статуса входа: плагин спрашивает, ответил ли игрок в Telegram */
     public static final String LOGIN_STATUS_PATH = "/api/login/status";
+    /** Адрес для обновления списка рас и числа игроков. */
+    public static final String RACE_SNAPSHOT_PATH = "/api/guide/races";
+    /** Адрес для обновления серверных данных кланов. */
+    public static final String CLAN_SNAPSHOT_PATH = "/api/guide/clans";
 
     private BotApi(){}
 }
