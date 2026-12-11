@@ -22,6 +22,11 @@ import ru.freedomminecraft.bot.command.guide.AdminsCommand;
 import ru.freedomminecraft.bot.command.guide.ChatsCommand;
 import ru.freedomminecraft.bot.command.guide.EventorsCommand;
 import ru.freedomminecraft.bot.command.guide.MediaCommand;
+import ru.freedomminecraft.bot.command.guide.ClanCommand;
+import ru.freedomminecraft.bot.command.guide.ClansCommand;
+import ru.freedomminecraft.bot.command.guide.GuideCallbacks;
+import ru.freedomminecraft.bot.command.guide.GuideDataSource;
+import ru.freedomminecraft.bot.command.guide.RacesCommand;
 import ru.freedomminecraft.bot.command.news.SubscribeCommand;
 import ru.freedomminecraft.bot.config.BotConfig;
 import ru.freedomminecraft.bot.config.DatabaseConfig;
@@ -125,6 +130,13 @@ public class Main {
         registry.register(new EventorsCommand(info.eventors()));
         registry.register(new MediaCommand(info.media()));
         registry.register(new ChatsCommand(info.chats()));
+        GuideDataSource guideData = Optional::empty;
+        RacesCommand races = new RacesCommand(guideData);
+        ClansCommand clans = new ClansCommand(guideData);
+        ClanCommand clan = new ClanCommand(guideData);
+        registry.register(races);
+        registry.register(clans);
+        registry.register(clan);
         registry.register(new PingCommand());
         registry.register(new AuthorCommand());
 
@@ -136,6 +148,7 @@ public class Main {
         CallbackDispatcher callbacks = new CallbackDispatcher();
         callbacks.register(subscriptionMenu);
         callbacks.register(mainMenu);
+        callbacks.register(new GuideCallbacks(races, clans, clan));
         callbacks.register(cancel);
         callbacks.register(linking);
         callbacks.register(me);
