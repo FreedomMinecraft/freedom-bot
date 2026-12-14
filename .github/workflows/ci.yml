@@ -3,8 +3,6 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [ main ]
-
 
 jobs:
   build:
@@ -19,5 +17,16 @@ jobs:
           distribution: temurin
           java-version: 25
           cache: maven
+
       - name: Собрать и прогнать тесты
         run: mvn --batch-mode --no-transfer-progress verify
+
+      - name: Сохранить отчеты покрытия JaCoCo
+        uses: actions/upload-artifact@v7
+        with:
+          name: jacoco-reports
+          path: |
+            bot/target/site/jacoco
+            plugin/target/site/jacoco
+          retention-days: 30
+          if-no-files-found: error
