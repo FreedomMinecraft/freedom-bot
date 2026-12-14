@@ -6,13 +6,21 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.MapperFeature;
+import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import ru.freedomminecraft.bot.guide.GuideSync;
+import ru.freedomminecraft.bot.guide.InMemoryGuideRepository;
+import ru.freedomminecraft.common.api.guide.RaceSnapshotRequest;
+import ru.freedomminecraft.common.api.guide.ClanSnapshotRequest;
 import ru.freedomminecraft.common.api.BotApi;
 import ru.freedomminecraft.common.api.ErrorResponse;
 import ru.freedomminecraft.common.api.ping.PingResponse;
@@ -44,6 +52,13 @@ public final class ApiServer {
     public ApiServer(int port, ApiKeyCheck keyCheck,
                      RateLimiter rateLimiter, LinkRequestHandler linking,
                      LoginConfirmation login) throws IOException {
+        this(port, keyCheck, rateLimiter, linking, login,
+            new GuideSync(new InMemoryGuideRepository()));
+    }
+
+    public ApiServer(int port, ApiKeyCheck keyCheck,
+                     RateLimiter rateLimiter, LinkRequestHandler linking,
+                     LoginConfirmation login, GuideSync guide) throws IOException {
         this.keyCheck = keyCheck;
         this.rateLimiter = rateLimiter;
         this.linking = linking;
@@ -58,6 +73,45 @@ public final class ApiServer {
         server.createContext(BotApi.LINK_PATH, this::handleLink);
         server.createContext(BotApi.LOGIN_PATH, this::handleLogin);
         server.createContext(BotApi.LOGIN_STATUS_PATH, this::handleLoginStatus);
+        server.createContext(BotApi.RACE_SNAPSHOT_PATH, e -> handleGuide(e,
+            BotApi.RACE_SNAPSHOT_PATH, RaceSnapshotRequest.class, guide::save));
+        server.createContext(BotApi.CLAN_SNAPSHOT_PATH, e -> handleGuide(e,
+            BotApi.CLAN_SNAPSHOT_PATH, ClanSnapshotRequest.class, guide::save));
+    }
+
+    private static final int GUIDE_LIMIT = 1024 * 1024;
+    private static final ObjectMapper GUIDE_JSON = JsonMapper.builder()
+        .enable(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES)
+        .enable(DeserializationFeature.FAIL_ON_NULL_CREATOR_PROPERTIES)
+        .enable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
+        .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+        .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT)
+        .disable(MapperFeature.ALLOW_COERCION_OF_SCALARS)
+        .build();
+
+    private <T> void handleGuide(HttpExchange exchange, String path, Class<T> type,
+                                 Consumer<T> save) throws IOException {
+        try (exchange) {
+            if (!checkPost(exchange, path, GUIDE_LIMIT)) return;
+            byte[] body = exchange.getRequestBody().readNBytes(GUIDE_LIMIT + 1);
+            if (body.length > GUIDE_LIMIT) {
+                send(exchange, 413, new ErrorResponse("request body too large"));
+                return;
+            }
+            try {
+                T request = GUIDE_JSON.readValue(body, type);
+                if (request == null) throw new IllegalArgumentException();
+                save.accept(request);
+            } catch (IOException | IllegalArgumentException e) {
+                send(exchange, 400, new ErrorResponse("bad request"));
+                return;
+            } catch (RuntimeException e) {
+                log.error("Ошибка сохранения данных путеводителя", e);
+                send(exchange, 500, new ErrorResponse("internal error"));
+                return;
+            }
+            exchange.sendResponseHeaders(204, -1);
+        }
     }
 
 
@@ -70,8 +124,12 @@ public final class ApiServer {
         executor.shutdown();
     }
 
-    private boolean checkPost(HttpExchange exchange, String path) throws IOException {
-        if (!passesChecks(exchange)) {
+    private boolean checkPost(HttpExchange exchange, String path) throws IOException{
+        return checkPost(exchange, path, MAX_BODY_BYTES);
+    }
+
+    private boolean checkPost(HttpExchange exchange, String path, long limit) throws IOException {
+        if (!passesChecks(exchange, limit)) {
             return false;
         }
         if (!path.equals(exchange.getRequestURI().getPath())) {
@@ -252,6 +310,10 @@ public final class ApiServer {
     }
 
     private boolean passesChecks(HttpExchange exchange) throws IOException {
+        return passesChecks(exchange, MAX_BODY_BYTES);
+    }
+
+    private boolean passesChecks(HttpExchange exchange, long limit) throws IOException {
         String key = exchange.getRequestHeaders().getFirst(BotApi.KEY_HEADER);
         if (!keyCheck.matches(key)) {
             send(exchange, 401, new ErrorResponse("unauthorized"));
@@ -261,7 +323,7 @@ public final class ApiServer {
             send(exchange, 429, new ErrorResponse("too many requests"));
             return false;
         }
-        if (declaredBodySize(exchange) > MAX_BODY_BYTES) {
+        if (declaredBodySize(exchange) > limit) {
             send(exchange, 413, new ErrorResponse("request body too large"));
             return false;
         }
