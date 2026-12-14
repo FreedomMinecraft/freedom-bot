@@ -1,65 +1,26 @@
 package ru.freedomminecraft.plugin.command;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
-import java.time.Duration;
 import java.util.Optional;
-import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
-import org.bukkit.Server;
 import org.bukkit.command.CommandSender;
-import org.bukkit.entity.Player;
-import org.bukkit.plugin.Plugin;
-import org.bukkit.scheduler.BukkitScheduler;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import io.papermc.paper.command.brigadier.CommandSourceStack;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 
-import ru.freedomminecraft.plugin.api.BotApiClient;
 import ru.freedomminecraft.plugin.api.PingResult;
 
-class BotPingCommandTest {
+class BotPingCommandTest extends CommandTestFixture {
 
-    private static final UUID PLAYER_ID = UUID.randomUUID();
-
-    private Plugin plugin;
-    private BotApiClient client;
-    private Player player;
-    private CommandSourceStack source;
-    private BukkitScheduler scheduler;
-    private Cooldown cooldown;
     private BotPingCommand command;
 
     @BeforeEach
     void setUp() {
-        plugin = mock(Plugin.class);
-        client = mock(BotApiClient.class);
-        player = mock(Player.class);
-        source = mock(CommandSourceStack.class);
-        scheduler = mock(BukkitScheduler.class);
-
-        Server server = mock(Server.class);
-
-        when(source.getSender()).thenReturn(player);
-        when(player.getUniqueId()).thenReturn(PLAYER_ID);
-        when(plugin.isEnabled()).thenReturn(true);
-        when(plugin.getServer()).thenReturn(server);
-        when(server.getScheduler()).thenReturn(scheduler);
-
-        doAnswer(invocation -> {
-            Runnable task = invocation.getArgument(1);
-            task.run();
-            return null;
-        }).when(scheduler).runTask(eq(plugin), any(Runnable.class));
-
-        cooldown = new Cooldown(Duration.ofSeconds(10), () -> 0L);
         command = new BotPingCommand(plugin, Optional.of(client), cooldown);
     }
 
