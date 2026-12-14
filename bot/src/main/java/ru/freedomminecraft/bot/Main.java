@@ -25,7 +25,10 @@ import ru.freedomminecraft.bot.command.guide.MediaCommand;
 import ru.freedomminecraft.bot.command.guide.ClanCommand;
 import ru.freedomminecraft.bot.command.guide.ClansCommand;
 import ru.freedomminecraft.bot.command.guide.GuideCallbacks;
-import ru.freedomminecraft.bot.command.guide.GuideDataSource;
+import ru.freedomminecraft.bot.guide.GuideRepository;
+import ru.freedomminecraft.bot.guide.GuideSync;
+import ru.freedomminecraft.bot.guide.InMemoryGuideRepository;
+import ru.freedomminecraft.bot.guide.JdbcGuideRepository;
 import ru.freedomminecraft.bot.command.guide.RacesCommand;
 import ru.freedomminecraft.bot.command.news.SubscribeCommand;
 import ru.freedomminecraft.bot.config.BotConfig;
@@ -130,10 +133,10 @@ public class Main {
         registry.register(new EventorsCommand(info.eventors()));
         registry.register(new MediaCommand(info.media()));
         registry.register(new ChatsCommand(info.chats()));
-        GuideDataSource guideData = Optional::empty;
-        RacesCommand races = new RacesCommand(guideData);
-        ClansCommand clans = new ClansCommand(guideData);
-        ClanCommand clan = new ClanCommand(guideData);
+        GuideSync guide = new GuideSync(openGuide(database));
+        RacesCommand races = new RacesCommand(guide.races());
+        ClansCommand clans = new ClansCommand(guide.clans());
+        ClanCommand clan = new ClanCommand(guide.clans());
         registry.register(races);
         registry.register(clans);
         registry.register(clan);
@@ -160,7 +163,7 @@ public class Main {
         TelegramBotsLongPollingApplication application = new TelegramBotsLongPollingApplication();
         application.registerBot(config.token(), new TelegramBot(client, dispatcher, callbacks, news));
 
-        startApi(config, linking, login);
+        startApi(config, linking, login, guide);
         log.info("Бот запущен.");
     }
 
@@ -204,6 +207,13 @@ public class Main {
         return new JdbcTrustedIpRepository(database.get());
     }
 
+    private static GuideRepository openGuide(Optional<Connection> database){
+        if (database.isEmpty()){
+            return new InMemoryGuideRepository();
+        }
+        return new JdbcGuideRepository(database.get());
+    }
+
     private static LoginAttemptRepository openLoginAttempts(Optional<Connection> database) {
         if (database.isEmpty()) {
             return new InMemoryLoginAttemptRepository();
@@ -236,7 +246,7 @@ public class Main {
     }
 
     private static void startApi(BotConfig config, AccountLinking linking,
-                                 LoginConfirmation login) {
+                                 LoginConfirmation login, GuideSync guide) {
         if (config.api().isEmpty()) {
             log.warn("API_KEY не задан: HTTP API бота выключен.");
             return;
@@ -244,7 +254,7 @@ public class Main {
         ApiConfig api = config.api().get();
         try {
             ApiServer server = new ApiServer(api.port(), new ApiKeyCheck(api.key()),
-                RateLimiter.perMinute(API_REQUESTS_PER_MINUTE), linking, login);
+                RateLimiter.perMinute(API_REQUESTS_PER_MINUTE), linking, login, guide);
             server.start();
             Runtime.getRuntime().addShutdownHook(new Thread(server::stop));
             log.info("HTTP API слушает порт {}.", api.port());
