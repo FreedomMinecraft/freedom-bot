@@ -17,4 +17,6 @@ public interface GuideRepository {
     Optional<ClanSnapshotRequest> findClans();
 
     Map<UUID, String> findDescriptions();
+
+    void saveDescription(UUID clanId, String text);
 }

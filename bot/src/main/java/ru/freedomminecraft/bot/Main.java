@@ -18,18 +18,12 @@ import org.telegram.telegrambots.meta.generics.TelegramClient;
 
 import ru.freedomminecraft.bot.command.*;
 import ru.freedomminecraft.bot.command.basic.*;
-import ru.freedomminecraft.bot.command.guide.AdminsCommand;
-import ru.freedomminecraft.bot.command.guide.ChatsCommand;
-import ru.freedomminecraft.bot.command.guide.EventorsCommand;
-import ru.freedomminecraft.bot.command.guide.MediaCommand;
-import ru.freedomminecraft.bot.command.guide.ClanCommand;
-import ru.freedomminecraft.bot.command.guide.ClansCommand;
-import ru.freedomminecraft.bot.command.guide.GuideCallbacks;
+import ru.freedomminecraft.bot.command.guide.*;
+import ru.freedomminecraft.bot.command.guide.ClanDescriptionCommand;
 import ru.freedomminecraft.bot.guide.GuideRepository;
 import ru.freedomminecraft.bot.guide.GuideSync;
 import ru.freedomminecraft.bot.guide.InMemoryGuideRepository;
 import ru.freedomminecraft.bot.guide.JdbcGuideRepository;
-import ru.freedomminecraft.bot.command.guide.RacesCommand;
 import ru.freedomminecraft.bot.command.news.SubscribeCommand;
 import ru.freedomminecraft.bot.config.BotConfig;
 import ru.freedomminecraft.bot.config.DatabaseConfig;
@@ -133,13 +127,15 @@ public class Main {
         registry.register(new EventorsCommand(info.eventors()));
         registry.register(new MediaCommand(info.media()));
         registry.register(new ChatsCommand(info.chats()));
-        GuideSync guide = new GuideSync(openGuide(database));
+        GuideRepository guideRepository = openGuide(database);
+        GuideSync guide = new GuideSync(guideRepository);
         RacesCommand races = new RacesCommand(guide.races());
         ClansCommand clans = new ClansCommand(guide.clans());
         ClanCommand clan = new ClanCommand(guide.clans());
         registry.register(races);
         registry.register(clans);
         registry.register(clan);
+        registry.register(new ClanDescriptionCommand(links, guideRepository));
         registry.register(new PingCommand());
         registry.register(new AuthorCommand());
 
