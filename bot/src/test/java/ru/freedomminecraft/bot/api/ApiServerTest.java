@@ -8,11 +8,13 @@ import java.net.http.HttpResponse;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.UUID;
+import java.util.Optional;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import ru.freedomminecraft.bot.link.account.AccountLink;
 import ru.freedomminecraft.common.api.link.LinkResult;
 import ru.freedomminecraft.common.api.BotApi;
 import ru.freedomminecraft.bot.twofactor.LoginConfirmation;
@@ -21,6 +23,7 @@ import ru.freedomminecraft.bot.twofactor.InMemoryTrustedIpRepository;
 import ru.freedomminecraft.bot.link.account.InMemoryLinkRepository;
 import ru.freedomminecraft.bot.privacy.InMemoryConsentRepository;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -38,11 +41,15 @@ public class ApiServerTest {
 
     @BeforeEach
     void startServer() throws IOException {
+        startWithLinks(new InMemoryLinkRepository());
+    }
+
+    private void startWithLinks(InMemoryLinkRepository links) throws IOException {
         RateLimiter limiter = new RateLimiter(
             2, Duration.ofMinutes(1), System::currentTimeMillis);
 
         var login = new LoginConfirmation(
-            new InMemoryLinkRepository(),
+            links,
             new InMemoryConsentRepository(),
             new InMemoryTrustedIpRepository(),
             new InMemoryLoginAttemptRepository(),
@@ -158,5 +165,76 @@ public class ApiServerTest {
 
     private URI pingUri() {
         return URI.create("http://127.0.0.1:" + server.port() + BotApi.PING_PATH);
+    }
+
+    private HttpResponse<String> loginPost(String body) throws Exception {
+        var request = HttpRequest.newBuilder(
+                pingUri().resolve(BotApi.LOGIN_PATH))
+            .header(BotApi.KEY_HEADER, KEY)
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(body))
+            .build();
+
+        return client.send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
+    private String loginBody(String uuid, String ip, int order) {
+        return """
+        {"uuid":"%s","ip":"%s","attemptOrder":%d}
+        """.formatted(uuid, ip, order);
+    }
+
+    @Test
+    void loginRequiresPost() throws Exception {
+        var request = HttpRequest.newBuilder(
+                pingUri().resolve(BotApi.LOGIN_PATH))
+            .header(BotApi.KEY_HEADER, KEY)
+            .GET()
+            .build();
+
+        assertEquals(405, client.send(request,
+            HttpResponse.BodyHandlers.ofString()).statusCode());
+    }
+
+    @Test
+    void loginRejectsOversizedBody() throws Exception {
+        String body = "x".repeat((int) ApiServer.MAX_BODY_BYTES + 1);
+
+        assertEquals(413, loginPost(body).statusCode());
+    }
+
+    @Test
+    void loginRejectsInvalidUuidAndIp() throws Exception {
+        assertEquals(400,
+            loginPost(loginBody("1-2-3-4-5", "127.0.0.1", 1)).statusCode());
+
+        assertEquals(400,
+            loginPost(loginBody(STEVE, "bad-ip", 1)).statusCode());
+    }
+
+    @Test
+    void loginRejectsZeroOrderAndBrokenJson() throws Exception {
+        assertEquals(400,
+            loginPost(loginBody(STEVE, "127.0.0.1", 0)).statusCode());
+
+        assertEquals(400, loginPost("{").statusCode());
+    }
+
+    @Test
+    void loginHidesStorageFailure() throws Exception {
+        server.stop();
+
+        startWithLinks(new InMemoryLinkRepository() {
+            @Override
+            public Optional<AccountLink> findByPlayer(UUID id) {
+                throw new IllegalStateException("private details");
+            }
+        });
+
+        var response = loginPost(loginBody(STEVE, "127.0.0.1", 1));
+
+        assertEquals(500, response.statusCode());
+        assertTrue(response.body().contains("internal error"));
+        assertFalse(response.body().contains("private details"));
     }
 }
