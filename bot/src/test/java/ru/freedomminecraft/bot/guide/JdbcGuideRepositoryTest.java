@@ -42,12 +42,7 @@ public class JdbcGuideRepositoryTest extends GuideRepositoryContractTest {
         try (Connection first = DriverManager.getConnection(url)) {
             var repository = new JdbcGuideRepository(first);
             repository.saveClans(new ClanSnapshotRequest(1, List.of(clan)));
-            try (var sql = first.prepareStatement(
-                "INSERT INTO guide_descriptions(clan_uuid, description) VALUES (?, ?)")) {
-                sql.setString(1, id);
-                sql.setString(2, "Наш клан");
-                sql.executeUpdate();
-            }
+            repository.saveDescription(UUID.fromString(id), "Наш клан");
             repository.saveClans(new ClanSnapshotRequest(2, List.of(renamed)));
         }
         try (Connection second = DriverManager.getConnection(url)) {

@@ -1,11 +1,7 @@
 package ru.freedomminecraft.bot.guide;
 
 import java.io.IOException;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Statement;
+import java.sql.*;
 import java.util.HashMap;
 import java.util.Objects;
 import java.util.Map;
@@ -108,6 +104,21 @@ public class JdbcGuideRepository implements GuideRepository {
             return Map.copyOf(result);
         } catch (SQLException | IllegalArgumentException e) {
             throw new StorageException("Не удалось прочитать описания кланов", e);
+        }
+    }
+
+    @Override
+    public synchronized void saveDescription(UUID clanId, String text){
+        String sql = """
+            INSERT INTO guide_descriptions(clan_uuid, description) VALUES (?, ?)
+            ON CONFLICT(clan_uuid) DO UPDATE SET description = excluded.description
+            """;
+        try (PreparedStatement statement = connection.prepareStatement(sql)){
+            statement.setString(1, clanId.toString());
+            statement.setString(2, text);
+            statement.executeUpdate();
+        } catch (SQLException e){
+            throw new StorageException("Не удалось сохранить описание клана", e);
         }
     }
 }
