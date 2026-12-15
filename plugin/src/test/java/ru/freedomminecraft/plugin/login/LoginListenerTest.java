@@ -9,7 +9,18 @@ import java.time.Duration;
 import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Logger;
+import static org.mockito.Mockito.*;
 
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Item;
+import org.bukkit.entity.Projectile;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityPickupItemEvent;
+import org.bukkit.event.inventory.InventoryOpenEvent;
+import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerItemHeldEvent;
+import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent;
 import io.papermc.paper.chat.ChatRenderer;
 import io.papermc.paper.event.player.AsyncChatEvent;
@@ -215,5 +226,84 @@ class LoginListenerTest {
         @Override public void message(UUID playerId, String message) {}
         @Override public void kick(UUID playerId, String message) {}
         @Override public Logger logger() { return Logger.getLogger(LoginListenerTest.class.getName()); }
+    }
+
+    @Test
+    void damageIsBlockedOnlyDuringCheck() {
+        var other = mock(Player.class);
+        when(other.getUniqueId()).thenReturn(UUID.randomUUID());
+
+        var arrow = mock(Projectile.class);
+        when(arrow.getShooter()).thenReturn(player);
+
+        join(player);
+
+        checkHit(other, player, true);
+        checkHit(player, other, true);
+        checkHit(arrow, other, true);
+
+        service.end(PLAYER_ID);
+
+        checkHit(other, player, false);
+        checkHit(player, other, false);
+        checkHit(arrow, other, false);
+    }
+
+    private void checkHit(Entity attacker, Player victim, boolean blocked) {
+        var hit = mock(EntityDamageByEntityEvent.class);
+
+        when(hit.getEntity()).thenReturn(victim);
+        when(hit.getDamager()).thenReturn(attacker);
+
+        listener.onDamage(hit);
+
+        verify(hit, times(blocked ? 1 : 0)).setCancelled(true);
+    }
+
+    @Test
+    void interactionAndSlotChangeAreBlockedOnlyDuringCheck() {
+        join(player);
+        checkActions(true);
+
+        service.end(PLAYER_ID);
+        checkActions(false);
+    }
+
+    private void checkActions(boolean blocked) {
+        var interact = new PlayerInteractEntityEvent(
+            player, mock(Entity.class));
+
+        listener.onInteractEntity(interact);
+        assertEquals(blocked, interact.isCancelled());
+
+        var held = new PlayerItemHeldEvent(player, 0, 1);
+
+        listener.onHeldItem(held);
+        assertEquals(blocked, held.isCancelled());
+
+        var item = mock(Item.class);
+
+        var drop = new PlayerDropItemEvent(player, item);
+
+        listener.onDropItem(drop);
+        assertEquals(blocked, drop.isCancelled());
+
+        var pickup = new EntityPickupItemEvent(player, item, 0);
+
+        listener.onPickupItem(pickup);
+        assertEquals(blocked, pickup.isCancelled());
+
+        var swap = new PlayerSwapHandItemsEvent(player, null, null);
+
+        listener.onSwapHands(swap);
+        assertEquals(blocked, swap.isCancelled());
+
+        var view = mock(InventoryView.class);
+        when(view.getPlayer()).thenReturn(player);
+
+        var open = new InventoryOpenEvent(view);
+
+        listener.onInventoryOpen(open);
+        assertEquals(blocked, open.isCancelled());
     }
 }
