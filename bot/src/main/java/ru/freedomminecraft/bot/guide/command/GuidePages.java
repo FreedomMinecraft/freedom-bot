@@ -53,6 +53,6 @@ final class GuidePages {
 
     static String shorten(String text, int limit) {
         return text.codePointCount(0, text.length()) <= limit
-            ? text : text.substring(0, text.offsetByCodePoints(0, limit - 1)) + "...";
+            ? text : text.substring(0, text.offsetByCodePoints(0, limit - 1)) + "…";
     }
 }

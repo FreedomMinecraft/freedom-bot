@@ -183,6 +183,24 @@ class AccountLinkingTest {
     }
 
     @Test
+    void groupCannotDisplayOrAnswerPrivateConfirmation() {
+        linking.request(codes.issue(ALICE).code(), STEVE, "Steve");
+        var waiting = dialogs.current(ALICE).orElseThrow();
+        Reply reply = waiting.onText(new CommandContext(-100, ALICE, "привет"));
+
+        assertTrue(reply.keyboard().isEmpty());
+        assertTrue(reply.text().contains(LinkCommand.PRIVATE_ONLY));
+        for (int index = 0; index < 2; index++) {
+            var result = linking.handle(new CallbackContext(-100, ALICE, 300, buttonData(index)));
+            assertEquals(CallbackResult.notice(LinkCommand.PRIVATE_ONLY), result);
+            assertEquals(waiting, dialogs.current(ALICE).orElseThrow());
+            assertTrue(links.findByUser(ALICE).isEmpty());
+        }
+        press(ALICE, buttonData(0));
+        assertEquals(STEVE, links.findByUser(ALICE).orElseThrow().playerId());
+    }
+
+    @Test
     void textWhileWaitingRepeatsQuestion() {
         linking.request(codes.issue(ALICE).code(), STEVE, "Steve");
 

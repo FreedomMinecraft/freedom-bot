@@ -135,7 +135,8 @@ public class MainMenu implements CallbackHandler{
         if (answer.keyboard().isPresent()) {
             rows.addAll(answer.keyboard().get().rows());
         }
-        if (rows.stream().flatMap(List::stream).anyMatch(button -> BACK.equals(button.text()))) {
+        if (rows.stream().flatMap(List::stream)
+            .anyMatch(button -> back.callbackData().equals(button.callbackData()))) {
             return answer;
         }
         rows.add(List.of(back));

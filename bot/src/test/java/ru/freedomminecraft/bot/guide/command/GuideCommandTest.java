@@ -88,6 +88,26 @@ class GuideCommandsTest {
     }
 
     @Test
+    void clanNamedBackDoesNotHideNavigation() {
+        snapshot.set(Optional.of(new Snapshot(List.of(), List.of(
+            new Clan(CLAN_ID, LEADER_ID, "Назад", "Chief", List.of(), 1, "")))));
+        Reply list = click("menu:clans").update().orElseThrow();
+        var rows = list.keyboard().orElseThrow().rows();
+
+        assertEquals(2, rows.size());
+        assertEquals("guide:clan.0." + CLAN_ID, rows.getFirst().getFirst().callbackData());
+        InlineButton back = rows.getLast().getFirst();
+        assertEquals(new InlineButton(Emoji.BACK, "Назад", "menu:section.GUIDE"), back);
+        assertEquals("menu:clans", button(click(back.callbackData()).update().orElseThrow(), "Кланы").callbackData());
+    }
+
+    @Test
+    void shortenedClanNameFitsButtonIncludingEllipsis() {
+        String name = "я".repeat(46) + "🎮abc";
+        assertEquals("я".repeat(46) + "🎮…", GuidePages.shorten(name, 48));
+    }
+
+    @Test
     void cardIncludesAllFieldsAndEscapesHtml() {
         Reply card = slash("/clan Северный <ветер>");
         assertTrue(card.text().contains("<b>КЛАН — «Северный &lt;ветер&gt;»</b>"));

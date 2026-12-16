@@ -117,6 +117,9 @@ public class AccountLinking implements CallbackHandler, LinkRequestHandler {
     @Override
     public synchronized CallbackResult handle(CallbackContext context) {
         long userId = context.userId();
+        if (context.chatId() != userId) {
+            return CallbackResult.notice(LinkCommand.PRIVATE_ONLY);
+        }
         String[] parts = context.payload().split(SEPARATOR, 2);
         Optional<Dialog> step = dialogs.current(userId);
 
