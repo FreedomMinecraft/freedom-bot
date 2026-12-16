@@ -4,8 +4,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-import ru.freedomminecraft.bot.command.CommandContext;
-import ru.freedomminecraft.bot.command.guide.ClanDescriptionCommand;
+import ru.freedomminecraft.bot.ui.command.CommandContext;
+import ru.freedomminecraft.bot.guide.command.ClanDescriptionCommand;
 import ru.freedomminecraft.bot.link.account.AccountLink;
 import ru.freedomminecraft.bot.link.account.InMemoryLinkRepository;
 import ru.freedomminecraft.common.api.guide.ClanSnapshotRequest.ClanInfo;

@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.telegram.telegrambots.meta.api.methods.commands.SetMyCommands;
 import org.telegram.telegrambots.meta.api.objects.commands.BotCommand;
 
-import ru.freedomminecraft.bot.command.CommandHint;
+import ru.freedomminecraft.bot.ui.command.CommandHint;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 

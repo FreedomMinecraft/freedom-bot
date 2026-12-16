@@ -6,10 +6,10 @@ import java.util.Objects;
 import java.util.TreeSet;
 import java.util.UUID;
 
-import ru.freedomminecraft.bot.command.guide.GuideDataSource;
-import ru.freedomminecraft.bot.command.guide.GuideDataSource.Clan;
-import ru.freedomminecraft.bot.command.guide.GuideDataSource.Race;
-import ru.freedomminecraft.bot.command.guide.GuideDataSource.Snapshot;
+import ru.freedomminecraft.bot.guide.command.GuideDataSource;
+import ru.freedomminecraft.bot.guide.command.GuideDataSource.Clan;
+import ru.freedomminecraft.bot.guide.command.GuideDataSource.Race;
+import ru.freedomminecraft.bot.guide.command.GuideDataSource.Snapshot;
 import ru.freedomminecraft.common.api.guide.ClanSnapshotRequest;
 import ru.freedomminecraft.common.api.guide.RaceSnapshotRequest;
 

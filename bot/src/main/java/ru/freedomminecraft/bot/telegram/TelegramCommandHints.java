@@ -10,7 +10,7 @@ import org.telegram.telegrambots.meta.api.objects.commands.BotCommand;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 import org.telegram.telegrambots.meta.generics.TelegramClient;
 
-import ru.freedomminecraft.bot.command.CommandHint;
+import ru.freedomminecraft.bot.ui.command.CommandHint;
 
 public class TelegramCommandHints {
     private static final Logger log = LoggerFactory.getLogger(TelegramCommandHints.class);

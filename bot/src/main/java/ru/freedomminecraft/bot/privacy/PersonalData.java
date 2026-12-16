@@ -5,17 +5,17 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
-import ru.freedomminecraft.bot.command.privacy.ConsentCommand;
-import ru.freedomminecraft.bot.dialog.DialogSessions;
-import ru.freedomminecraft.bot.format.Emoji;
-import ru.freedomminecraft.bot.format.Html;
+import ru.freedomminecraft.bot.privacy.command.ConsentCommand;
+import ru.freedomminecraft.bot.ui.dialog.DialogSessions;
+import ru.freedomminecraft.bot.ui.format.Emoji;
+import ru.freedomminecraft.bot.ui.format.Html;
 import ru.freedomminecraft.bot.link.account.AccountLink;
 import ru.freedomminecraft.bot.link.code.LinkCodes;
 import ru.freedomminecraft.bot.link.account.LinkRepository;
 import ru.freedomminecraft.bot.news.NewsCategory;
-import ru.freedomminecraft.bot.subscription.SubscriptionRepository;
-import ru.freedomminecraft.bot.twofactor.TrustedIpRepository;
-import ru.freedomminecraft.bot.twofactor.LoginConfirmation;
+import ru.freedomminecraft.bot.news.subscription.SubscriptionRepository;
+import ru.freedomminecraft.bot.login.TrustedIpRepository;
+import ru.freedomminecraft.bot.login.LoginConfirmation;
 
 public class PersonalData {
     private final ConsentRepository consents;

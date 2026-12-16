@@ -12,10 +12,10 @@ import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.InlineKe
 import org.telegram.telegrambots.meta.api.methods.AnswerCallbackQuery;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageText;
 
-import ru.freedomminecraft.bot.callback.CallbackResult;
-import ru.freedomminecraft.bot.reply.InlineButton;
-import ru.freedomminecraft.bot.reply.InlineKeyboard;
-import ru.freedomminecraft.bot.reply.Reply;
+import ru.freedomminecraft.bot.ui.callback.CallbackResult;
+import ru.freedomminecraft.bot.ui.reply.InlineButton;
+import ru.freedomminecraft.bot.ui.reply.InlineKeyboard;
+import ru.freedomminecraft.bot.ui.reply.Reply;
 
 public final class ReplyConverter {
 

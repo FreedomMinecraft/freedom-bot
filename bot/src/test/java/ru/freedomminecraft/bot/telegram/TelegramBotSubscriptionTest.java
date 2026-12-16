@@ -20,16 +20,16 @@ import org.telegram.telegrambots.meta.api.objects.message.Message;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
 import org.telegram.telegrambots.meta.generics.TelegramClient;
 
-import ru.freedomminecraft.bot.callback.CallbackDispatcher;
-import ru.freedomminecraft.bot.command.CommandDispatcher;
-import ru.freedomminecraft.bot.command.CommandParser;
-import ru.freedomminecraft.bot.command.CommandRegistry;
-import ru.freedomminecraft.bot.command.news.SubscribeCommand;
-import ru.freedomminecraft.bot.command.news.SubscriptionMenu;
-import ru.freedomminecraft.bot.dialog.DialogSessions;
-import ru.freedomminecraft.bot.menu.MainMenu;
+import ru.freedomminecraft.bot.ui.callback.CallbackDispatcher;
+import ru.freedomminecraft.bot.ui.command.CommandDispatcher;
+import ru.freedomminecraft.bot.ui.command.CommandParser;
+import ru.freedomminecraft.bot.ui.command.CommandRegistry;
+import ru.freedomminecraft.bot.news.command.SubscribeCommand;
+import ru.freedomminecraft.bot.news.command.SubscriptionMenu;
+import ru.freedomminecraft.bot.ui.dialog.DialogSessions;
+import ru.freedomminecraft.bot.ui.menu.MainMenu;
 import ru.freedomminecraft.bot.news.NewsCategory;
-import ru.freedomminecraft.bot.subscription.InMemorySubscriptionRepository;
+import ru.freedomminecraft.bot.news.subscription.InMemorySubscriptionRepository;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
