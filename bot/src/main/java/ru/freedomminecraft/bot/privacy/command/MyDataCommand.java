@@ -36,7 +36,12 @@ public class MyDataCommand implements Command {
 
     @Override
     public Optional<String> button() {
-        return Optional.of(Emoji.BOOK.plain() + " Мои данные");
+        return Optional.of("Мои данные");
+    }
+
+    @Override
+    public Optional<Emoji> buttonEmoji() {
+        return Optional.of(Emoji.BOOK);
     }
 
     @Override

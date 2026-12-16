@@ -29,6 +29,11 @@ public class MediaCommand extends StaffCommand {
 
     @Override
     public Optional<String> button() {
-        return Optional.of(Emoji.TV.plain() + " Медиа");
+        return Optional.of("Медиа");
+    }
+
+    @Override
+    public Optional<Emoji> buttonEmoji() {
+        return Optional.of(Emoji.TV);
     }
 }

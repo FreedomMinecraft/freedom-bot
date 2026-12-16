@@ -1,6 +1,7 @@
 package ru.freedomminecraft.bot.ui.command;
 
 import ru.freedomminecraft.bot.ui.reply.Reply;
+import ru.freedomminecraft.bot.ui.format.Emoji;
 
 import java.util.Optional;
 
@@ -19,6 +20,10 @@ public interface Command {
 
     /** Надпись на кнопке в главном меню. Пусто — кнопки у команды нет. */
     default Optional<String> button() {
+        return Optional.empty();
+    }
+
+    default Optional<Emoji> buttonEmoji() {
         return Optional.empty();
     }
 

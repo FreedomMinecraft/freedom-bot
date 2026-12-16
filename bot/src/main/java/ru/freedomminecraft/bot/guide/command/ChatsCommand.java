@@ -57,6 +57,11 @@ public class ChatsCommand implements Command {
 
     @Override
     public Optional<String> button() {
-        return Optional.of(Emoji.SPEECH.plain() + " Чаты");
+        return Optional.of("Чаты и каналы");
+    }
+
+    @Override
+    public Optional<Emoji> buttonEmoji() {
+        return Optional.of(Emoji.SPEECH);
     }
 }

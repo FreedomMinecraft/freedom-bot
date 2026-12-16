@@ -51,7 +51,12 @@ public class ConsentCommand implements Command, CallbackHandler {
 
     @Override
     public Optional<String> button() {
-        return Optional.of(Emoji.SHIELD.plain() + " Согласие на данные");
+        return Optional.of("Обработка данных");
+    }
+
+    @Override
+    public Optional<Emoji> buttonEmoji() {
+        return Optional.of(Emoji.SHIELD);
     }
 
     @Override

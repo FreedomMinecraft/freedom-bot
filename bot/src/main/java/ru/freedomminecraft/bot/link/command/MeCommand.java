@@ -20,6 +20,7 @@ import ru.freedomminecraft.bot.ui.reply.InlineButton;
 import ru.freedomminecraft.bot.ui.reply.InlineKeyboard;
 import ru.freedomminecraft.bot.ui.reply.Reply;
 import ru.freedomminecraft.bot.login.LoginConfirmation;
+import ru.freedomminecraft.bot.ui.format.Emoji;
 
 public class MeCommand implements Command, CallbackHandler {
     static final String PREFIX = "me";
@@ -60,7 +61,12 @@ public class MeCommand implements Command, CallbackHandler {
 
     @Override
     public Optional<String> button() {
-        return Optional.of(Emoji.GAMEPAD.plain() + " Игровой аккаунт");
+        return Optional.of("Игровой аккаунт");
+    }
+
+    @Override
+    public Optional<Emoji> buttonEmoji() {
+        return Optional.of(Emoji.GAMEPAD);
     }
 
     @Override

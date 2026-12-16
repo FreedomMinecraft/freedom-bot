@@ -29,6 +29,11 @@ public class EventorsCommand extends StaffCommand {
 
     @Override
     public Optional<String> button() {
-        return Optional.of(Emoji.PARTY.plain() + " Ивенторы");
+        return Optional.of("Ивенторы");
+    }
+
+    @Override
+    public Optional<Emoji> buttonEmoji() {
+        return Optional.of(Emoji.PARTY);
     }
 }

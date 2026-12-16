@@ -14,12 +14,12 @@ import ru.freedomminecraft.bot.ui.command.MenuSection;
 import ru.freedomminecraft.bot.ui.reply.InlineButton;
 import ru.freedomminecraft.bot.ui.reply.InlineKeyboard;
 import ru.freedomminecraft.bot.ui.reply.Reply;
-
+import ru.freedomminecraft.bot.ui.format.Emoji;
 
 public class MainMenu implements CallbackHandler{
     public static final String PREFIX = "menu";
     static final String SECTION = "section.";
-    static final String BACK = "⬅️ Назад";
+    static final String BACK = "Назад";
     static final String OUTDATED = "Кнопка устарела. Откройте /menu еще раз.";
 
     private final CommandRegistry registry;
@@ -37,25 +37,50 @@ public class MainMenu implements CallbackHandler{
         return screen(MenuSection.MAIN);
     }
 
-    Reply screen(MenuSection section){
+    Reply screen(MenuSection section) {
         List<List<InlineButton>> rows = new ArrayList<>();
-        if (section == MenuSection.MAIN){
-            for (MenuSection inner : MenuSection.values()){
-                if (inner != MenuSection.MAIN && !commandsIn(inner).isEmpty()){
-                    rows.add(List.of(new InlineButton(inner.button(), sectionData(inner))));
+
+        if (section == MenuSection.MAIN) {
+            for (MenuSection inner : MenuSection.values()) {
+                if (inner != MenuSection.MAIN && !commandsIn(inner).isEmpty()) {
+                    rows.add(List.of(new InlineButton(
+                        inner.emoji(),
+                        inner.button(),
+                        sectionData(inner)
+                    )));
                 }
             }
         }
-        for (Command command : commandsIn(section)){
-            rows.add(List.of(new InlineButton(command.button().get(), callbackData(command.name()))));
+
+        for (Command command : commandsIn(section)) {
+            rows.add(List.of(new InlineButton(
+                command.button().orElseThrow(),
+                callbackData(command.name()),
+                command.buttonEmoji()
+            )));
         }
-        if (section != MenuSection.MAIN){
+
+        if (section != MenuSection.MAIN) {
             rows.add(List.of(backTo(MenuSection.MAIN)));
         }
-        if (rows.isEmpty()){
-            return Reply.of(section.title() + "\n\nКнопок пока нет. Все команды — /help");
+
+        if (rows.isEmpty()) {
+            return Reply.of(section.title() + "\n\n"
+                + "Разделы пока недоступны. Все команды — /help");
         }
-        return Reply.withKeyboard(section.title() + "\n\nВыберите, что открыть:", new InlineKeyboard(rows));
+
+        return Reply.withKeyboard(
+            section.title() + "\n\n" + sectionDescription(section),
+            new InlineKeyboard(rows)
+        );
+    }
+
+    private String sectionDescription(MenuSection section) {
+        return switch (section) {
+            case MAIN -> "Выберите интересующий вас раздел.";
+            case GUIDE -> "Узнайте больше о мире FREEDOM, его игроках и команде сервера.";
+            case ACCOUNT -> "Управляйте игровым аккаунтом и персональными данными.";
+        };
     }
 
     @Override
@@ -92,7 +117,7 @@ public class MainMenu implements CallbackHandler{
     }
 
     private InlineButton backTo(MenuSection section) {
-        return new InlineButton(BACK, sectionData(section));
+        return new InlineButton(Emoji.BACK, BACK, sectionData(section));
     }
 
     private Reply withBack(Reply answer, MenuSection section) {

@@ -49,6 +49,11 @@ public class AdminsCommand extends StaffCommand {
 
     @Override
     public Optional<String> button() {
-        return Optional.of(Emoji.CROWN.plain() + " Администрация");
+        return Optional.of("Администрация");
+    }
+
+    @Override
+    public Optional<Emoji> buttonEmoji() {
+        return Optional.of(Emoji.CROWN);
     }
 }

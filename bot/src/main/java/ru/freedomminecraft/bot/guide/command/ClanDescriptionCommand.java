@@ -1,6 +1,5 @@
 package ru.freedomminecraft.bot.guide.command;
 
-import java.util.Optional;
 import java.util.UUID;
 
 import ru.freedomminecraft.bot.ui.command.Command;
@@ -28,11 +27,6 @@ public final class ClanDescriptionCommand implements Command {
     @Override
     public String description() {
         return "Изменить описание своего клана";
-    }
-
-    @Override
-    public Optional<String> button() {
-        return Optional.of("Изменить описание клана");
     }
 
     @Override

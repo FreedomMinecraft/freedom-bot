@@ -13,6 +13,7 @@ import ru.freedomminecraft.bot.ui.command.MenuSection;
 import ru.freedomminecraft.bot.ui.format.Html;
 import ru.freedomminecraft.bot.ui.reply.InlineButton;
 import ru.freedomminecraft.bot.ui.reply.Reply;
+import ru.freedomminecraft.bot.ui.format.Emoji;
 
 import ru.freedomminecraft.bot.guide.command.GuideDataSource.Clan;
 
@@ -46,6 +47,11 @@ public final class ClansCommand implements Command {
     @Override
     public Optional<String> button() {
         return Optional.of("Кланы");
+    }
+
+    @Override
+    public Optional<Emoji> buttonEmoji() {
+        return Optional.of(Emoji.FLAG);
     }
 
     @Override

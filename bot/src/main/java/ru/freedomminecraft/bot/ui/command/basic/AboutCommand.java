@@ -40,6 +40,11 @@ public class AboutCommand implements Command {
 
     @Override
     public Optional<String> button() {
-        return Optional.of(Emoji.ROBOT.plain() + " О боте");
+        return Optional.of("О боте");
+    }
+
+    @Override
+    public Optional<Emoji> buttonEmoji() {
+        return Optional.of(Emoji.ROBOT);
     }
 }
