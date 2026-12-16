@@ -40,19 +40,18 @@ public class ChatsCommand implements Command {
     }
 
     @Override
-    public Reply execute(CommandContext context){
-        StringBuilder text = new StringBuilder(Html.title(Emoji.SPEECH, "ЧАТЫ И КАНАЛЫ FREEDOM")).append("\n\n");
-        if (chats.isEmpty()){
-            return Reply.of(text.append("Список пока пуст.").toString());
+    public Reply execute(CommandContext context) {
+        StringBuilder text = new StringBuilder(Html.title(Emoji.SPEECH, "ЧАТЫ И КАНАЛЫ FREEDOM"));
+        if (chats.isEmpty()) {
+            return Reply.of(text.append("\n\n").append(Html.italic("Список пока пуст.")).toString());
         }
-        for (Chat chat : chats){
-            text.append(Html.BULLET)
-                .append(Html.link(chat.name(), chat.url()))
-                .append(" — ")
-                .append(Html.escape(chat.description()))
-                .append("\n");
+        for (Chat chat : chats) {
+            text.append("\n\n").append(GuideLinks.format(chat.name(), chat.url()));
+            if (!chat.description().isBlank()) {
+                text.append(" — ").append(Html.escape(chat.description()));
+            }
         }
-        return Reply.of(text.toString().strip());
+        return Reply.of(text.toString());
     }
 
     @Override

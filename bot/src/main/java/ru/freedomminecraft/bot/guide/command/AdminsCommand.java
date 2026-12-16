@@ -35,14 +35,9 @@ public class AdminsCommand extends StaffCommand {
         if (support.isEmpty()) {
             return "";
         }
-        StringBuilder text = new StringBuilder(Emoji.SOS.html())
-            .append(" ")
-            .append(Html.bold("Нужна помощь?"))
-            .append(" Пишите в поддержку:\n");
+        StringBuilder text = new StringBuilder(Html.subtitle(Emoji.SOS, "Нужна помощь?"));
         for (Link link : support) {
-            text.append(Html.BULLET)
-                .append(Html.link(link.title(), link.url()))
-                .append("\n");
+            text.append("\n").append(GuideLinks.format(link.title(), link.url()));
         }
         return text.toString();
     }

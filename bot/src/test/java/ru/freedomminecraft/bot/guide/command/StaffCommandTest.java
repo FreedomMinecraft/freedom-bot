@@ -3,6 +3,7 @@ package ru.freedomminecraft.bot.guide.command;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import ru.freedomminecraft.bot.ui.command.TestContext;
+import ru.freedomminecraft.bot.ui.format.Emoji;
 import ru.freedomminecraft.bot.ui.format.Html;
 import ru.freedomminecraft.bot.guide.serverinfo.Link;
 import ru.freedomminecraft.bot.guide.serverinfo.StaffGroup;
@@ -88,9 +89,9 @@ public class StaffCommandTest {
 
         String answer = media.execute(TestContext.of("")).text();
 
-        assertTrue(answer.contains("apollodance — "
-            + Html.link("Twitch", "https://www.twitch.tv/test") + " · "
-            + Html.link("Telegram", "https://t.me/test")));
+        assertTrue(answer.contains(Emoji.PLAYER.html() + " • apollodance\n"
+            + Emoji.TWITCH.html() + " • " + Html.link("Twitch", "https://www.twitch.tv/test") + "\n"
+            + Emoji.TELEGRAM.html() + " • " + Html.link("Telegram", "https://t.me/test")));
     }
 
     @Test
@@ -110,6 +111,14 @@ public class StaffCommandTest {
 
         assertTrue(answer.contains("Модераторы &amp; хелперы"));
         assertTrue(answer.contains("&lt;Ник&gt;"));
+    }
+
+    @Test
+    void emptyListKeepsFooter() {
+        var empty = new TestStaffCommand(List.of());
+        String answer = empty.execute(TestContext.of("")).text();
+
+        assertTrue(answer.contains("<i>Список пока пуст.</i>\n\nПОДВАЛ"));
     }
 
     @Test

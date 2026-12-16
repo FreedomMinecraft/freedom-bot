@@ -24,7 +24,7 @@ public class EventorsCommand extends StaffCommand {
     @Override
     protected String header() {
         return Html.title(Emoji.PARTY, "ИВЕНТОРЫ FREEDOM") + "\n\n"
-            + "Придумывают и проводят ивенты сервера.";
+            + Html.italic("Эти игроки придумывают и проводят ивенты на сервере.");
     }
 
     @Override

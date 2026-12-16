@@ -4,6 +4,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import ru.freedomminecraft.bot.ui.command.CommandRegistry;
 import ru.freedomminecraft.bot.ui.command.TestContext;
+import ru.freedomminecraft.bot.ui.format.Emoji;
 import ru.freedomminecraft.bot.ui.command.basic.HelpCommand;
 import ru.freedomminecraft.bot.guide.serverinfo.StaffGroup;
 import ru.freedomminecraft.bot.guide.serverinfo.TeamMember;
@@ -24,6 +25,8 @@ public class EventorsCommandTest {
     void startsWithTitle(){
         String answer = eventors.execute(TestContext.of("")).text();
 
+        assertTrue(answer.startsWith(Emoji.PARTY.html()));
+        assertTrue(answer.contains(Emoji.PLAYER.html() + " • TestMember"));
         assertTrue(answer.indexOf("ИВЕНТОРЫ FREEDOM") < answer.indexOf("TestMember"));
     }
 
