@@ -10,10 +10,10 @@ import ru.freedomminecraft.bot.ui.command.Command;
 import ru.freedomminecraft.bot.ui.command.CommandContext;
 import ru.freedomminecraft.bot.ui.command.CommandGroup;
 import ru.freedomminecraft.bot.ui.command.MenuSection;
+import ru.freedomminecraft.bot.ui.format.Emoji;
 import ru.freedomminecraft.bot.ui.format.Html;
 import ru.freedomminecraft.bot.ui.reply.InlineButton;
 import ru.freedomminecraft.bot.ui.reply.Reply;
-import ru.freedomminecraft.bot.ui.format.Emoji;
 
 import ru.freedomminecraft.bot.guide.command.GuideDataSource.Clan;
 
@@ -60,27 +60,38 @@ public final class ClansCommand implements Command {
     }
 
     Reply page(int requestedPage, boolean backToGuide) {
-        return source.load().map(snapshot -> {
-            List<Clan> clans = snapshot.clans().stream()
-                .sorted(Comparator.comparing((Clan clan) -> GuidePages.normalized(clan.name())).thenComparing(Clan::id))
-                .toList();
-            int lastPage = GuidePages.lastPage(clans.size());
-            int page = Math.min(requestedPage, lastPage);
-            StringBuilder text = new StringBuilder(Html.bold("Кланы")).append("\n\n");
-            List<List<InlineButton>> rows = new ArrayList<>();
-            if (clans.isEmpty()) {
-                text.append("Список кланов пуст.");
-            } else {
-                text.append("Выберите клан или введите ").append(Html.code("/clan <название>"))
-                    .append(".\n\n");
-            }
-            for (Clan clan : GuidePages.pageOf(clans, page)) {
-                String name = GuidePages.shorten(clan.name(), 100);
-                text.append(Html.BULLET).append(Html.escape(name)).append('\n');
-                rows.add(List.of(new InlineButton(GuidePages.shorten(name, 48), GuideCallbacks.cardData(page, clan.id()))));
-            }
-            GuidePages.navigation("clans", page, lastPage, rows);
-            return GuidePages.listReply(text.toString().strip(), rows, backToGuide);
-        }).orElseGet(() -> GuidePages.listReply(GuidePages.NO_DATA, new ArrayList<>(), backToGuide));
+        String title = Html.title(Emoji.FLAG, "КЛАНЫ FREEDOM") + "\n\n";
+        List<List<InlineButton>> rows = new ArrayList<>();
+        var snapshot = source.load();
+        if (snapshot.isEmpty()) {
+            return GuidePages.listReply(title + Html.line(Emoji.TIMER, GuidePages.NO_DATA), rows, backToGuide);
+        }
+
+        List<Clan> clans = snapshot.get().clans().stream()
+            .sorted(Comparator.comparing((Clan clan) -> GuidePages.normalized(clan.name())).thenComparing(Clan::id))
+            .toList();
+        if (clans.isEmpty()) {
+            return GuidePages.listReply(title + Html.italic("Список кланов пуст."), rows, backToGuide);
+        }
+
+        int lastPage = GuidePages.lastPage(clans.size());
+        int page = Math.min(requestedPage, lastPage);
+        StringBuilder text = new StringBuilder(title)
+            .append(Html.field(Emoji.PLAYERS, "Всего кланов", String.valueOf(clans.size())))
+            .append("\n").append(Html.italic("Рядом с названием указан ник главы клана.")).append("\n");
+
+        for (Clan clan : GuidePages.pageOf(clans, page)) {
+            String name = GuidePages.shorten(clan.name(), 100);
+            text.append("\n").append(Html.BULLET).append(Html.bold(name))
+                .append(" — ").append(Html.escape(GuidePages.shorten(clan.leader(), 100)));
+            rows.add(List.of(new InlineButton(Emoji.FLAG, GuidePages.shorten(name, 48),
+                GuideCallbacks.cardData(page, clan.id()))));
+        }
+        text.append("\n\nВыберите клан ниже или введите ").append(Html.code("/clan <название>"));
+        if (lastPage > 0) {
+            text.append("\n\n").append(Html.italic("Страница " + (page + 1) + " из " + (lastPage + 1)));
+        }
+        GuidePages.navigation("clans", page, lastPage, rows);
+        return GuidePages.listReply(text.toString(), rows, backToGuide);
     }
 }

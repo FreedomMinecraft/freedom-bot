@@ -88,12 +88,12 @@ class GuideCommandsTest {
     @Test
     void cardIncludesAllFieldsAndEscapesHtml() {
         Reply card = slash("/clan Северный <ветер>");
-        assertTrue(card.text().contains("<b>Северный &lt;ветер&gt;</b>"));
-        assertTrue(card.text().contains("Глава: Chief&amp;Co"));
-        assertTrue(card.text().contains("Заместители: Deputy&lt;1&gt;"));
-        assertTrue(card.text().contains("Участников: 5"));
-        assertTrue(card.text().contains("Описание: Строим &lt;базы&gt; &amp; дороги"));
-        Reply list = click(button(card, "⬅️ К списку").callbackData()).update().orElseThrow();
+        assertTrue(card.text().contains("<b>КЛАН — «Северный &lt;ветер&gt;»</b>"));
+        assertTrue(card.text().contains("Глава: <b>Chief&amp;Co</b>"));
+        assertTrue(card.text().contains("Заместители: <b>Deputy&lt;1&gt;</b>"));
+        assertTrue(card.text().contains("Участников: <b>5</b>"));
+        assertTrue(card.text().contains("<blockquote>Строим &lt;базы&gt; &amp; дороги</blockquote>"));
+        Reply list = click(button(card, "К списку кланов").callbackData()).update().orElseThrow();
         assertEquals(slash("/clans").text(), list.text());
         assertEquals("menu:section.GUIDE", button(list, "Назад").callbackData());
     }
@@ -111,13 +111,13 @@ class GuideCommandsTest {
 
     @Test
     void handlesMissingArgumentUnknownClanAndStaleOrMalformedButton() {
-        assertTrue(slash("/clan").text().contains("Использование"));
+        assertTrue(slash("/clan").text().contains("<code>/clan Северный ветер</code>"));
         assertTrue(slash("/clan Такого клана нет").text().contains("Клан не найден"));
         assertTrue(click("guide:clan.not-a-uuid").notice().isPresent());
         assertTrue(click("guide:clans.-1").notice().isPresent());
         assertTrue(click("guide:clan.-1." + CLAN_ID).notice().isPresent());
         assertTrue(click("guide:clan." + new UUID(0, 2)).update().orElseThrow()
-            .text().contains("Клан больше не доступен"));
+            .text().contains("Клан больше недоступен"));
     }
 
     @Test
@@ -128,9 +128,9 @@ class GuideCommandsTest {
         snapshot.set(Optional.of(new Snapshot(List.of(), clans)));
         assertTrue(slash("/clan Северный <ветер>").text().contains("несколько кланов"));
         Reply card = click("guide:clan." + other).update().orElseThrow();
-        assertTrue(card.text().contains("Глава: OtherChief"));
-        assertTrue(card.text().contains("Заместители: нет"));
-        assertTrue(card.text().contains("Описание: Пока нет."));
+        assertTrue(card.text().contains("Глава: <b>OtherChief</b>"));
+        assertTrue(card.text().contains("Заместители: <b>нет</b>"));
+        assertTrue(card.text().contains("<i>Глава клана пока не добавил описание.</i>"));
     }
 
     @Test
@@ -143,9 +143,11 @@ class GuideCommandsTest {
         snapshot.set(Optional.of(new Snapshot(races, clans)));
 
         Reply first = slash("/clans");
+        assertTrue(first.text().contains("Страница 1 из 2"));
         assertTrue(first.text().contains("08 Очень"));
         assertFalse(first.text().contains("09 Очень"));
         Reply second = click(button(first, "Следующая").callbackData()).update().orElseThrow();
+        assertTrue(second.text().contains("Страница 2 из 2"));
         assertTrue(second.text().contains("10 Очень"));
         assertEquals("guide:clans.0", button(second, "Предыдущая").callbackData());
         assertEquals("menu:section.GUIDE", button(second, "Назад").callbackData());
@@ -170,9 +172,9 @@ class GuideCommandsTest {
         InlineButton clan = button(list, "Клан 17");
         assertEquals("guide:clan.2." + new UUID(0, 17), clan.callbackData());
         Reply card = click(clan.callbackData()).update().orElseThrow();
-        assertTrue(card.text().contains("<b>Клан 17</b>"));
-        assertEquals(list, click(button(card, "⬅️ К списку").callbackData()).update().orElseThrow());
-        assertEquals("guide:clans.0", button(slash("/clan Клан 17"), "⬅️ К списку").callbackData());
+        assertTrue(card.text().contains("<b>КЛАН — «Клан 17»</b>"));
+        assertEquals(list, click(button(card, "К списку кланов").callbackData()).update().orElseThrow());
+        assertEquals("guide:clans.0", button(slash("/clan Клан 17"), "К списку кланов").callbackData());
     }
 
     @Test
@@ -211,6 +213,36 @@ class GuideCommandsTest {
         assertTrue(missing.text().contains(Emoji.TIMER.html()));
         assertEquals("menu:section.GUIDE", button(missing, "Назад").callbackData());
         assertTrue(click("guide:races.-1").notice().isPresent());
+    }
+
+    @Test
+    void clanListShowsEscapedNamesAndLeaders() {
+        Reply list = slash("/clans");
+        assertTrue(list.text().startsWith(Html.title(Emoji.FLAG, "КЛАНЫ FREEDOM")));
+        assertTrue(list.text().contains("Всего кланов: <b>1</b>"));
+        assertTrue(list.text().contains("<b>Северный &lt;ветер&gt;</b> — Chief&amp;Co"));
+        assertTrue(list.text().contains("<code>/clan &lt;название&gt;</code>"));
+        assertFalse(list.text().contains("Страница"));
+        assertEquals(Emoji.FLAG, button(list, "Северный <ветер>").emoji().orElseThrow());
+    }
+
+    @Test
+    void missingClanKeepsReturnPageAfterListShrinks() {
+        Reply missing = click("guide:clan.2." + new UUID(0, 99)).update().orElseThrow();
+        InlineButton back = button(missing, "К списку кланов");
+        assertEquals(Emoji.BACK, back.emoji().orElseThrow());
+        assertEquals("guide:clans.2", back.callbackData());
+        assertEquals(slash("/clans").text(), click(back.callbackData()).update().orElseThrow().text());
+    }
+
+    @Test
+    void clanDescriptionCannotCloseQuoteOrInsertHtml() {
+        Clan clan = new Clan(CLAN_ID, "A&B", "Alex", List.of("Sam", "Steve"), 3,
+            "Строка 1\n</blockquote><b>текст</b>");
+        snapshot.set(Optional.of(new Snapshot(List.of(), List.of(clan))));
+        String text = slash("/clan A&B").text();
+        assertTrue(text.contains("Заместители: <b>Sam, Steve</b>"));
+        assertTrue(text.contains("<blockquote>Строка 1\n&lt;/blockquote&gt;&lt;b&gt;текст&lt;/b&gt;</blockquote>"));
     }
 
     private Reply slash(String text) {
