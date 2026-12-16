@@ -15,10 +15,10 @@ import ru.freedomminecraft.bot.ui.format.Html;
 public class CancelCommand implements Command, CallbackHandler{
     static final String PREFIX = "cancel";
     static final String CANCELLED =
-        Html.line(Emoji.CROSS, "Действие отменено.") + "\n\n"
+        Html.title(Emoji.CROSS, "ДЕЙСТВИЕ ОТМЕНЕНО") + "\n\n"
             + Html.line(Emoji.COMPASS, "Главное меню — /menu");
     static final String NOTHING_TO_CANCEL =
-        Html.line(Emoji.THINKING, "Сейчас нет активных действий.") + "\n\n"
+        Html.title(Emoji.THINKING, "НЕТ АКТИВНЫХ ДЕЙСТВИЙ") + "\n\n"
             + Html.line(Emoji.COMPASS, "Главное меню — /menu");
 
     private final DialogSessions dialogs;

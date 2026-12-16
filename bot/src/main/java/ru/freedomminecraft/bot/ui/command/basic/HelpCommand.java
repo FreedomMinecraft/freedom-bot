@@ -47,11 +47,7 @@ public class HelpCommand implements Command {
                 + commandLine(command));
         }
 
-        return Reply.of(
-            Html.line(Emoji.THINKING, "Нет команды «" + commandName + "».")
-                + "\n\n"
-                + Html.line(Emoji.BOOK, "Все доступные команды — /help")
-        );
+        return SystemMessages.unknownCommand(commandName);
     }
 
     private String allCommands() {

@@ -1,7 +1,5 @@
 package ru.freedomminecraft.bot.ui.command;
 
-import ru.freedomminecraft.bot.ui.format.Html;
-import ru.freedomminecraft.bot.ui.format.Emoji;
 import ru.freedomminecraft.bot.ui.reply.Reply;
 import ru.freedomminecraft.bot.ui.dialog.Dialog;
 import ru.freedomminecraft.bot.ui.dialog.DialogSessions;
@@ -33,7 +31,7 @@ public class CommandDispatcher {
         Optional<Command> command = registry.find(parsedCommand.name());
         if (command.isEmpty()) {
             log.info("Неизвестная команда: /{}", parsedCommand.name());
-            return Optional.of(Reply.of(Emoji.THINKING.html() + " Не знаю команду /" + Html.escape(parsedCommand.name()) + ". Все команды — /help"));
+            return Optional.of(SystemMessages.unknownCommand(parsedCommand.name()));
         }
 
         log.info("Команда: /{}", parsedCommand.name());
@@ -42,7 +40,7 @@ public class CommandDispatcher {
             return Optional.of(command.get().execute(context));
         } catch (RuntimeException e){
             log.error("Ошибка при выполнении команды /{}", parsedCommand.name(), e);
-            return Optional.of(Reply.of(Emoji.TOOLS.html() + " Не получилось выполнить /" + Html.escape(parsedCommand.name()) + ". Попробуйте чуть позже."));
+            return Optional.of(SystemMessages.commandFailed(parsedCommand.name()));
         }
     }
 
@@ -55,7 +53,7 @@ public class CommandDispatcher {
             return Optional.of(step.get().onText(new CommandContext(chatId, userId, text)));
         } catch (RuntimeException e) {
             log.error("Ошибка в диалоге пользователя {}", userId, e);
-            return Optional.of(Reply.of(Emoji.TOOLS.html() + " Не получилось. Попробуйте ещё раз или отмените: /cancel"));
+            return Optional.of(SystemMessages.dialogFailed());
         }
     }
 }

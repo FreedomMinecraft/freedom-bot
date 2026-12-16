@@ -15,12 +15,13 @@ import ru.freedomminecraft.bot.ui.reply.InlineButton;
 import ru.freedomminecraft.bot.ui.reply.InlineKeyboard;
 import ru.freedomminecraft.bot.ui.reply.Reply;
 import ru.freedomminecraft.bot.ui.format.Emoji;
+import ru.freedomminecraft.bot.ui.format.Html;
 
 public class MainMenu implements CallbackHandler{
     public static final String PREFIX = "menu";
     static final String SECTION = "section.";
     static final String BACK = "Назад";
-    static final String OUTDATED = "Кнопка устарела. Откройте /menu еще раз.";
+    static final String OUTDATED = "Кнопка устарела. Откройте /menu ещё раз.";
 
     private final CommandRegistry registry;
 
@@ -66,7 +67,8 @@ public class MainMenu implements CallbackHandler{
 
         if (rows.isEmpty()) {
             return Reply.of(section.title() + "\n\n"
-                + "Разделы пока недоступны. Все команды — /help");
+                + Html.line(Emoji.WARNING, "Разделы пока недоступны.") + "\n"
+                + Html.line(Emoji.BOOK, "Список команд — /help"));
         }
 
         return Reply.withKeyboard(
