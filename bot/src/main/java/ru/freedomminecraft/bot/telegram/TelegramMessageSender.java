@@ -5,8 +5,8 @@ import org.slf4j.LoggerFactory;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 import org.telegram.telegrambots.meta.generics.TelegramClient;
 
-import ru.freedomminecraft.bot.reply.MessageSender;
-import ru.freedomminecraft.bot.reply.Reply;
+import ru.freedomminecraft.bot.ui.reply.MessageSender;
+import ru.freedomminecraft.bot.ui.reply.Reply;
 
 public class TelegramMessageSender implements MessageSender {
     private static final Logger log =

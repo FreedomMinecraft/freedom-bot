@@ -17,9 +17,9 @@ import org.junit.jupiter.api.Test;
 import ru.freedomminecraft.bot.link.account.AccountLink;
 import ru.freedomminecraft.common.api.link.LinkResult;
 import ru.freedomminecraft.common.api.BotApi;
-import ru.freedomminecraft.bot.twofactor.LoginConfirmation;
-import ru.freedomminecraft.bot.twofactor.InMemoryLoginAttemptRepository;
-import ru.freedomminecraft.bot.twofactor.InMemoryTrustedIpRepository;
+import ru.freedomminecraft.bot.login.LoginConfirmation;
+import ru.freedomminecraft.bot.login.InMemoryLoginAttemptRepository;
+import ru.freedomminecraft.bot.login.InMemoryTrustedIpRepository;
 import ru.freedomminecraft.bot.link.account.InMemoryLinkRepository;
 import ru.freedomminecraft.bot.privacy.InMemoryConsentRepository;
 

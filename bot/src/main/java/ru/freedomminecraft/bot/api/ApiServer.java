@@ -25,7 +25,7 @@ import ru.freedomminecraft.common.api.BotApi;
 import ru.freedomminecraft.common.api.ErrorResponse;
 import ru.freedomminecraft.common.api.ping.PingResponse;
 import ru.freedomminecraft.bot.link.LinkRequestHandler;
-import ru.freedomminecraft.bot.twofactor.LoginConfirmation;
+import ru.freedomminecraft.bot.login.LoginConfirmation;
 import ru.freedomminecraft.common.api.link.LinkRequest;
 import ru.freedomminecraft.common.api.link.LinkResponse;
 import ru.freedomminecraft.common.api.link.LinkResult;

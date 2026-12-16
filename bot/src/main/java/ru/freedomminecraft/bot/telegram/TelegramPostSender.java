@@ -11,8 +11,8 @@ import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiRequestException;
 import org.telegram.telegrambots.meta.generics.TelegramClient;
 
-import ru.freedomminecraft.bot.broadcast.Delivery;
-import ru.freedomminecraft.bot.broadcast.PostSender;
+import ru.freedomminecraft.bot.news.broadcast.Delivery;
+import ru.freedomminecraft.bot.news.broadcast.PostSender;
 import ru.freedomminecraft.bot.news.NewsPost;
 
 public class TelegramPostSender implements PostSender {

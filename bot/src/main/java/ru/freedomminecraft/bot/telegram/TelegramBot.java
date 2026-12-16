@@ -17,12 +17,12 @@ import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageTe
 import org.telegram.telegrambots.meta.api.objects.message.Message;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
 
-import ru.freedomminecraft.bot.callback.CallbackDispatcher;
-import ru.freedomminecraft.bot.callback.CallbackResult;
-import ru.freedomminecraft.bot.command.CommandDispatcher;
+import ru.freedomminecraft.bot.ui.callback.CallbackDispatcher;
+import ru.freedomminecraft.bot.ui.callback.CallbackResult;
+import ru.freedomminecraft.bot.ui.command.CommandDispatcher;
 import ru.freedomminecraft.bot.news.NewsChannel;
 import ru.freedomminecraft.bot.news.NewsPost;
-import ru.freedomminecraft.bot.reply.Reply;
+import ru.freedomminecraft.bot.ui.reply.Reply;
 
 public class TelegramBot extends DefaultLongPollingUpdateConsumer{
     private static final Logger log = LoggerFactory.getLogger(TelegramBot.class);
