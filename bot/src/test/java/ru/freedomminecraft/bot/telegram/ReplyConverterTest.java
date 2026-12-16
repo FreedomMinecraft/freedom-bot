@@ -13,6 +13,7 @@ import ru.freedomminecraft.bot.ui.callback.CallbackResult;
 import ru.freedomminecraft.bot.ui.reply.InlineButton;
 import ru.freedomminecraft.bot.ui.reply.InlineKeyboard;
 import ru.freedomminecraft.bot.ui.reply.Reply;
+import ru.freedomminecraft.bot.ui.format.Emoji;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -96,5 +97,46 @@ public class ReplyConverterTest {
         AnswerCallbackQuery answer = ReplyConverter.toAnswer("query-1", CallbackResult.notice("Готово"));
 
         assertEquals("Готово", answer.getText());
+    }
+
+    @Test
+    void keyboardKeepsCustomEmojiId() {
+        InlineKeyboard keyboard = new InlineKeyboard(List.of(
+            List.of(new InlineButton(Emoji.BACK, "Назад", "menu:back"))
+        ));
+
+        InlineKeyboardMarkup markup = ReplyConverter.toMarkup(keyboard);
+        var button = markup.getKeyboard().getFirst().getFirst();
+
+        assertEquals(Emoji.BACK.id(), button.getIconCustomEmojiId());
+        assertEquals("Назад", button.getText());
+        assertEquals("menu:back", button.getCallbackData());
+    }
+
+    @Test
+    void buttonWithoutEmojiHasNoCustomEmojiId() {
+        InlineKeyboard keyboard = new InlineKeyboard(List.of(
+            List.of(new InlineButton("Назад", "menu:back"))
+        ));
+
+        InlineKeyboardMarkup markup = ReplyConverter.toMarkup(keyboard);
+        var button = markup.getKeyboard().getFirst().getFirst();
+
+        assertNull(button.getIconCustomEmojiId());
+    }
+
+    @Test
+    void editKeepsCustomEmojiId() {
+        InlineKeyboard keyboard = new InlineKeyboard(List.of(
+            List.of(new InlineButton(Emoji.BELL, "Подписки", "menu:subscribe"))
+        ));
+
+        EditMessageText edit = ReplyConverter.toEditMessage(
+            42, 7, Reply.withKeyboard("Меню", keyboard)
+        );
+
+        var button = edit.getReplyMarkup().getKeyboard().getFirst().getFirst();
+
+        assertEquals(Emoji.BELL.id(), button.getIconCustomEmojiId());
     }
 }
