@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import ru.freedomminecraft.bot.ui.callback.CallbackContext;
 import ru.freedomminecraft.bot.ui.callback.CallbackResult;
 import ru.freedomminecraft.bot.news.NewsCategory;
+import ru.freedomminecraft.bot.ui.format.Emoji;
 import ru.freedomminecraft.bot.ui.reply.InlineButton;
 import ru.freedomminecraft.bot.ui.reply.Reply;
 import ru.freedomminecraft.bot.news.subscription.InMemorySubscriptionRepository;
@@ -54,9 +55,28 @@ public class SubscriptionMenuTest {
     }
 
     @Test
+    void categoriesHaveThemedIcons() {
+        List<InlineButton> buttons = buttons(menu.menuFor(USER_ID));
+
+        assertEquals(Emoji.MEGAPHONE, buttons.get(0).emoji().orElseThrow());
+        assertEquals(Emoji.PARTY, buttons.get(1).emoji().orElseThrow());
+        assertEquals(Emoji.GIFT, buttons.get(2).emoji().orElseThrow());
+    }
+
+    @Test
+    void counterTracksSubscriptionsOfCurrentUser() {
+        assertTrue(menu.menuFor(USER_ID).text().contains("<b>0 из 3</b>"));
+        press(USER_ID, "IMPORTANT");
+        press(USER_ID, "EVENT");
+        assertTrue(press(USER_ID, "GIVEAWAY").update().orElseThrow().text().contains("<b>3 из 3</b>"));
+        assertTrue(press(USER_ID, "EVENT").update().orElseThrow().text().contains("<b>2 из 3</b>"));
+        assertTrue(menu.menuFor(OTHER_USER_ID).text().contains("<b>0 из 3</b>"));
+    }
+
+    @Test
     void newUserSeesEverythingOff(){
         for (InlineButton button : buttons(menu.menuFor(USER_ID))){
-            assertTrue(button.text().startsWith(SubscriptionMenu.OFF));
+            assertTrue(button.text().endsWith(" · Выкл."));
         }
     }
 
@@ -66,9 +86,9 @@ public class SubscriptionMenuTest {
 
         List<InlineButton> buttons = buttons(menu.menuFor(USER_ID));
 
-        assertEquals(SubscriptionMenu.OFF + "#важное", buttons.get(0).text());
-        assertEquals(SubscriptionMenu.ON + "#ивент", buttons.get(1).text());
-        assertEquals(SubscriptionMenu.OFF + "#розыгрыш", buttons.get(2).text());
+        assertEquals("Важное · Выкл.", buttons.get(0).text());
+        assertEquals("Ивенты · Вкл.", buttons.get(1).text());
+        assertEquals("Розыгрыши · Выкл.", buttons.get(2).text());
     }
 
     @Test
@@ -91,13 +111,13 @@ public class SubscriptionMenuTest {
         CallbackResult result = press(USER_ID, "GIVEAWAY");
 
         List<InlineButton> buttons = buttons(result.update().orElseThrow());
-        assertEquals(SubscriptionMenu.ON + "#розыгрыш", buttons.get(2).text());
+        assertEquals("Розыгрыши · Вкл.", buttons.get(2).text());
     }
 
     @Test
     void pressShowsWhatChanged(){
-        assertEquals("Вы подписались на #ивент", press(USER_ID, "EVENT").notice().orElseThrow());
-        assertEquals("Вы отписались от #ивент", press(USER_ID, "EVENT").notice().orElseThrow());
+        assertEquals("Ивенты — уведомления включены.", press(USER_ID, "EVENT").notice().orElseThrow());
+        assertEquals("Ивенты — уведомления отключены.", press(USER_ID, "EVENT").notice().orElseThrow());
     }
 
     @Test

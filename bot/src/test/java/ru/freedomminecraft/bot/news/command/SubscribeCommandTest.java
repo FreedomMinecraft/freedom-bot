@@ -44,7 +44,7 @@ public class SubscribeCommandTest {
         Reply reply = subscribe.execute(TestContext.of(""));
 
         String firstButton = reply.keyboard().orElseThrow().rows().get(0).get(0).text();
-        assertTrue(firstButton.startsWith("✅"));
+        assertEquals("Важное · Вкл.", firstButton);
     }
 
     @Test

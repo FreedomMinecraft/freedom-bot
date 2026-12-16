@@ -29,6 +29,7 @@ import ru.freedomminecraft.bot.news.command.SubscriptionMenu;
 import ru.freedomminecraft.bot.ui.dialog.DialogSessions;
 import ru.freedomminecraft.bot.ui.menu.MainMenu;
 import ru.freedomminecraft.bot.news.NewsCategory;
+import ru.freedomminecraft.bot.ui.format.Emoji;
 import ru.freedomminecraft.bot.news.subscription.InMemorySubscriptionRepository;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -70,11 +71,11 @@ class TelegramBotSubscriptionTest {
 
         var enabled = edit(panel, "sub:" + category.name()).getReplyMarkup();
         assertEquals(originalBack, enabled.getKeyboard().getLast());
-        assertEquals("✅ " + category.hashtag(), categoryLabel(enabled, category));
+        assertEquals(category.displayName() + " · Вкл.", categoryLabel(enabled, category));
 
         var disabled = edit(enabled, "sub:" + category.name()).getReplyMarkup();
         assertEquals(originalBack, disabled.getKeyboard().getLast());
-        assertEquals("❌ " + category.hashtag(), categoryLabel(disabled, category));
+        assertEquals(category.displayName() + " · Выкл.", categoryLabel(disabled, category));
         assertEquals(NewsCategory.values().length + 1, disabled.getKeyboard().size());
 
         var main = edit(disabled, originalBack.getFirst().getCallbackData()).getReplyMarkup();
@@ -94,11 +95,11 @@ class TelegramBotSubscriptionTest {
 
         var enabled = edit(panel, "sub:" + category.name()).getReplyMarkup();
         assertEquals(NewsCategory.values().length, enabled.getKeyboard().size());
-        assertEquals("✅ " + category.hashtag(), categoryLabel(enabled, category));
+        assertEquals(category.displayName() + " · Вкл.", categoryLabel(enabled, category));
 
         var disabled = edit(enabled, "sub:" + category.name()).getReplyMarkup();
         assertEquals(NewsCategory.values().length, disabled.getKeyboard().size());
-        assertEquals("❌ " + category.hashtag(), categoryLabel(disabled, category));
+        assertEquals(category.displayName() + " · Выкл.", categoryLabel(disabled, category));
     }
 
     @Test
@@ -106,7 +107,18 @@ class TelegramBotSubscriptionTest {
         var updated = edit(null, "sub:EVENT").getReplyMarkup();
 
         assertEquals(NewsCategory.values().length, updated.getKeyboard().size());
-        assertEquals("✅ #ивент", categoryLabel(updated, NewsCategory.EVENT));
+        assertEquals("Ивенты · Вкл.", categoryLabel(updated, NewsCategory.EVENT));
+    }
+
+    @Test
+    void toggleKeepsPremiumIconAndSendsPlainNotice() {
+        var panel = edit(null, "menu:subscribe").getReplyMarkup();
+        var updated = edit(panel, "sub:EVENT").getReplyMarkup();
+
+        var notice = assertInstanceOf(AnswerCallbackQuery.class, sent.getFirst());
+        assertEquals("Ивенты — уведомления включены.", notice.getText());
+        assertEquals(Emoji.PARTY.id(), updated.getKeyboard().get(1).getFirst().getIconCustomEmojiId());
+        assertEquals(Emoji.BACK.id(), updated.getKeyboard().getLast().getFirst().getIconCustomEmojiId());
     }
 
     @Test

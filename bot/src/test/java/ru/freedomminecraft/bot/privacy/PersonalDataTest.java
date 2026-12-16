@@ -85,7 +85,7 @@ public class PersonalDataTest {
 
         assertTrue(text.contains("Telegram ID: <code>200</code>"));
         assertTrue(text.contains("Согласие на обработку: <b>дано</b>"));
-        assertTrue(text.contains("#ивент"));
+        assertTrue(text.contains("Подписки: Ивенты"));
         assertTrue(text.contains("<b>Steve</b>"));
         assertTrue(text.contains("UUID: <code>" + STEVE + "</code>"));
     }

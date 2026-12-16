@@ -65,13 +65,13 @@ public class PersonalData {
         if (categories.isEmpty()) {
             return "нет";
         }
-        List<String> hashtags = new ArrayList<>();
+        List<String> names = new ArrayList<>();
         for (NewsCategory category : NewsCategory.values()) {
             if (categories.contains(category)) {
-                hashtags.add(category.hashtag());
+                names.add(category.displayName());
             }
         }
-        return String.join(", ", hashtags);
+        return String.join(", ", names);
     }
 
     private String linkText(long userId) {
