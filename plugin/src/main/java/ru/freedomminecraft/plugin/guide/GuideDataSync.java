@@ -8,6 +8,11 @@ import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.function.Function;
+import java.net.http.HttpTimeoutException;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.Executor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import me.ulrich.clans.Clans;
 import org.bukkit.plugin.Plugin;
@@ -27,13 +32,22 @@ public final class GuideDataSync {
     private final Environment environment;
     private final Logger log;
     private final LongSupplier nextRevision;
-    private CompletableFuture<Void> pendingRaces = CompletableFuture.completedFuture(null);
-    private CompletableFuture<Void> pendingClans = CompletableFuture.completedFuture(null);
+    private final State pendingRaces = new State();
+    private final State pendingClans = new State();
+    private Executor retryExecutor;
 
+    private static final class State {
+        CompletableFuture<Void> pending =
+            CompletableFuture.completedFuture(null);
+
+        List<?> sent;
+        long sentAt;
+    }
     GuideDataSync(Environment environment, Logger log, LongSupplier nextRevision) {
         this.environment = environment;
         this.log = log;
         this.nextRevision = nextRevision;
+        this.retryExecutor = environment::executeAsync;
     }
 
     public static BukkitTask start(JavaPlugin plugin, BotApiClient client, LongSupplier nextRevision) {
@@ -74,45 +88,123 @@ public final class GuideDataSync {
             }
         }, plugin.getLogger(), nextRevision);
 
-        return scheduler.runTaskTimer(plugin, sync::sync, FIRST_SYNC_TICKS, SYNC_PERIOD_TICKS);
+        sync.retryExecutor = task ->
+            scheduler.runTaskLaterAsynchronously(plugin, task, 200L);
+
+        plugin.registerCommand("botsync", "Обновить расы и кланы",
+            (source, args) -> {
+                var sender = source.getSender();
+
+                if (!sender.hasPermission("freedombot.ping")) {
+                    sender.sendMessage("Нет прав.");
+                    return;
+                }
+
+                sync.sync(true);
+                sender.sendMessage("Синхронизация запрошена.");
+            });
+
+        return scheduler.runTaskTimer(
+            plugin,
+            () -> sync.sync(),
+            FIRST_SYNC_TICKS,
+            SYNC_PERIOD_TICKS
+        );
     }
 
     void sync() {
-        pendingRaces = syncSnapshot(
+        sync(false);
+    }
+
+    void sync(boolean force) {
+        syncSnapshot(
             pendingRaces,
             "рас",
             environment::collectRaces,
-            items -> environment.publishRaces(new RaceSnapshotRequest(nextRevision.getAsLong(), items))
+            items -> environment.publishRaces(
+                new RaceSnapshotRequest(nextRevision.getAsLong(), items)
+            ),
+            force
         );
-        pendingClans = syncSnapshot(
+
+        syncSnapshot(
             pendingClans,
             "кланов",
             environment::collectClans,
-            items -> environment.publishClans(new ClanSnapshotRequest(nextRevision.getAsLong(), items))
+            items -> environment.publishClans(
+                new ClanSnapshotRequest(nextRevision.getAsLong(), items)
+            ),
+            force
         );
     }
 
-    private <T> CompletableFuture<Void> syncSnapshot(
-        CompletableFuture<Void> pending,
+    private <T> void syncSnapshot(
+        State state,
         String data,
         Supplier<Optional<List<T>>> collector,
-        Function<List<T>, CompletableFuture<Void>> publish
+        Function<List<T>, CompletableFuture<Void>> publish,
+        boolean force
     ) {
-        if (!pending.isDone()) {
-            return pending;
+        // Предыдущая отправка ещё не завершена.
+        if (!state.pending.isDone()) {
+            return;
         }
 
-        Optional<List<T>> items = collect(data, collector);
+        var items = collect(data, collector);
+
         if (items.isEmpty()) {
-            return pending;
+            return;
         }
 
-        return CompletableFuture.completedFuture(items.get())
+        var snapshot = List.copyOf(items.get());
+
+        // Пропускаем неизменившиеся данные в течение 10 минут.
+        if (!force && snapshot.equals(state.sent)
+            && System.nanoTime() - state.sentAt
+            < TimeUnit.MINUTES.toNanos(10)) {
+            return;
+        }
+
+        state.sent = null;
+
+        state.pending = CompletableFuture.completedFuture(snapshot)
             .thenComposeAsync(publish, environment::executeAsync)
+            .exceptionallyCompose(error -> {
+                if (!isTimeout(error)) {
+                    return CompletableFuture.failedFuture(error);
+                }
+
+                log.warning("Тайм-аут отправки " + data
+                    + ". Повтор через 10 секунд.");
+
+                return CompletableFuture.completedFuture(snapshot)
+                    .thenComposeAsync(publish, retryExecutor);
+            })
+            .thenRun(() -> {
+                // Запоминаем только успешно отправленные данные.
+                state.sent = snapshot;
+                state.sentAt = System.nanoTime();
+            })
             .exceptionally(error -> {
-                log.log(Level.WARNING, "Не удалось отправить снимок " + data, error);
+                if (isTimeout(error)) {
+                    log.warning("Повторный тайм-аут отправки " + data);
+                } else {
+                    log.log(Level.WARNING,
+                        "Не удалось отправить снимок " + data, error);
+                }
+
                 return null;
             });
+    }
+
+    private static boolean isTimeout(Throwable error) {
+        while (error instanceof CompletionException
+            && error.getCause() != null) {
+            error = error.getCause();
+        }
+
+        return error instanceof TimeoutException
+            || error instanceof HttpTimeoutException;
     }
 
     private <T> Optional<List<T>> collect(String data, Supplier<Optional<List<T>>> collector) {

@@ -87,6 +87,33 @@ class GuideDataSyncTest {
         assertEquals(0, revisions.get());
     }
 
+    @Test
+    void retriesOnlyTimedOutClansAndSkipsUnchangedData() {
+        environment.clanReply = CompletableFuture.failedFuture(
+            new java.util.concurrent.TimeoutException()
+        );
+
+        sync.sync();
+
+        environment.tasks.remove().run();
+        environment.tasks.remove().run();
+
+        environment.clanReply = CompletableFuture.completedFuture(null);
+        runScheduledTasks();
+
+        sync.sync();
+        runScheduledTasks();
+
+        assertEquals(1, environment.sentRaces.size());
+        assertEquals(2, environment.sentClans.size());
+
+        sync.sync(true);
+        runScheduledTasks();
+
+        assertEquals(2, environment.sentRaces.size());
+        assertEquals(3, environment.sentClans.size());
+    }
+
     private static Logger testLogger() {
         Logger logger = Logger.getAnonymousLogger();
         logger.setLevel(Level.OFF);

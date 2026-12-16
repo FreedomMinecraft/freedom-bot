@@ -222,16 +222,20 @@ public final class BotApiClient {
     private <T> CompletableFuture<HttpResponse<T>> sendPost(
         URI uri, Object body, HttpResponse.BodyHandler<T> bodyHandler
     ) {
+        Duration requestTimeout = uri.equals(racesUri) || uri.equals(clansUri)
+            ? Duration.ofSeconds(15)
+            : timeout;
+
         HttpRequest request = HttpRequest.newBuilder(uri)
             .header(BotApi.KEY_HEADER, apiKey)
             .header("Content-Type", "application/json")
-            .timeout(timeout)
+            .timeout(requestTimeout)
             .POST(HttpRequest.BodyPublishers.ofString(gson.toJson(body)))
             .build();
 
         CompletableFuture<HttpResponse<T>> exchange = http.sendAsync(request, bodyHandler);
         return exchange.copy()
-            .orTimeout(timeout.toNanos(), TimeUnit.NANOSECONDS)
+            .orTimeout(requestTimeout.toNanos(), TimeUnit.NANOSECONDS)
             .whenComplete((response, error) -> {
                 if (error != null) {
                     exchange.cancel(true);
