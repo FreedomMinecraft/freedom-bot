@@ -2,7 +2,9 @@ package ru.freedomminecraft.bot.ui.command.basic;
 
 import org.junit.jupiter.api.Test;
 import ru.freedomminecraft.bot.ui.command.TestContext;
+import ru.freedomminecraft.bot.ui.command.TestContext;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -33,5 +35,16 @@ public class AboutCommandTest {
         String answer = about.execute(TestContext.of("")).text();
 
         assertTrue(answer.contains("<code>freedom.servop.ru</code>"));
+    }
+
+    @Test
+    void describesImplementedFeatures() {
+        String answer = about.execute(TestContext.of("")).text();
+
+        assertTrue(answer.contains("ВОЗМОЖНОСТИ БОТА"));
+        assertTrue(answer.contains("ИНФОРМАЦИЯ О СЕРВЕРЕ"));
+        assertTrue(answer.contains("Привязка игрового аккаунта"));
+        assertTrue(answer.contains("Подтверждение входа"));
+        assertFalse(answer.contains("скоро"));
     }
 }

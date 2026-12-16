@@ -51,7 +51,8 @@ public class HelpCommandTest {
 
         String answer = help.execute(TestContext.of("ping")).text();
 
-        assertEquals("/ping — Проверить, что бот на связи", answer);
+        assertTrue(answer.contains("СПРАВКА ПО КОМАНДЕ"));
+        assertTrue(answer.contains("/ping — Проверить, что бот на связи"));
     }
 
     @Test
@@ -125,5 +126,25 @@ public class HelpCommandTest {
         String answer = help.execute(TestContext.of("<b>")).text();
 
         assertTrue(answer.contains("Нет команды «&lt;b&gt;»"));
+    }
+
+    @Test
+    void showsGroupTitles() {
+        registry.register(new PingCommand());
+
+        String answer = help.execute(TestContext.of("")).text();
+
+        assertTrue(answer.contains("ОСНОВНЫЕ КОМАНДЫ"));
+        assertTrue(answer.contains("ДРУГИЕ КОМАНДЫ"));
+        assertFalse(answer.contains("ПУТЕВОДИТЕЛЬ"));
+    }
+
+    @Test
+    void showsUsageHintInQuote() {
+        String answer = help.execute(TestContext.of("")).text();
+
+        assertTrue(answer.contains("<blockquote>"));
+        assertTrue(answer.contains("/help link"));
+        assertTrue(answer.contains("</blockquote>"));
     }
 }

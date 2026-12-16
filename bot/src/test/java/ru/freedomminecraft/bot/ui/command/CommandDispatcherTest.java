@@ -80,7 +80,10 @@ public class CommandDispatcherTest {
 
     @Test
     void executesKnownCommand(){
-        assertEquals(Optional.of(Reply.of("pong")), dispatcher.dispatch(TestContext.CHAT_ID, TestContext.USER_ID, "/ping"));
+        assertEquals(
+            Optional.of(new PingCommand().execute(TestContext.of(""))),
+            dispatcher.dispatch(TestContext.CHAT_ID, TestContext.USER_ID, "/ping")
+        );
     }
 
     @Test
@@ -128,7 +131,10 @@ public class CommandDispatcherTest {
     @Test
     void worksAfterBrokenCommand(){
         dispatcher.dispatch(TestContext.CHAT_ID, TestContext.USER_ID, "/broken");
-        assertEquals(Optional.of(Reply.of("pong")), dispatcher.dispatch(TestContext.CHAT_ID, TestContext.USER_ID, "/ping"));
+        assertEquals(
+            Optional.of(new PingCommand().execute(TestContext.of(""))),
+            dispatcher.dispatch(TestContext.CHAT_ID, TestContext.USER_ID, "/ping")
+        );
     }
 
     @Test
@@ -142,7 +148,10 @@ public class CommandDispatcherTest {
     void commandsWorkDuringDialog() {
         dialogs.moveTo(TestContext.USER_ID, context -> Reply.of("шаг"));
 
-        assertEquals(Optional.of(Reply.of("pong")), dispatcher.dispatch(TestContext.CHAT_ID, TestContext.USER_ID, "/ping"));
+        assertEquals(
+            Optional.of(new PingCommand().execute(TestContext.of(""))),
+            dispatcher.dispatch(TestContext.CHAT_ID, TestContext.USER_ID, "/ping")
+        );
         assertTrue(dialogs.current(TestContext.USER_ID).isPresent());
     }
 

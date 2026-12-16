@@ -26,16 +26,27 @@ public class AboutCommand implements Command {
     }
 
     @Override
-    public Reply execute(CommandContext context){
-        return Reply.of(Html.title(Emoji.ROBOT, "FREEDOM BOT") + "\n\n"
-            + "Бот Minecraft-сервера FREEDOM.\n\n"
-            + Emoji.COMPASS.html() + " • Путеводитель по серверу: кто в администрации, где общаться, чьи стримы смотреть\n"
-            + Emoji.BELL.html() + " • Адресные уведомления — только то, на что подписались (скоро)\n"
-            + Emoji.SHIELD.html() + " • Привязка игрового аккаунта к Telegram для защиты (скоро)\n\n"
-            + Emoji.FLAG.html() + " • IP: " + Html.code("freedom.servop.ru") + "\n"
-            + Emoji.GAMEPAD.html() + " • Версия: 1.21.10\n"
-            + Emoji.GLOBE.html() + " • Сайт: " + Html.link("freedom-minecraft.ru", "https://freedom-minecraft.ru/") + "\n\n"
-            + Emoji.BOOK.html() + " Все команды — /help");
+    public Reply execute(CommandContext context) {
+        String text = Html.title(Emoji.ROBOT, "FREEDOM BOT") + "\n\n"
+            + "Официальный Telegram-бот Minecraft-сервера "
+            + Html.bold("FREEDOM") + ".\n\n"
+
+            + Html.subtitle(Emoji.STAR, "ВОЗМОЖНОСТИ БОТА") + "\n\n"
+            + Html.line(Emoji.COMPASS, "Путеводитель по серверу, расам и кланам.") + "\n"
+            + Html.line(Emoji.LINK, "Привязка игрового аккаунта к Telegram.") + "\n"
+            + Html.line(Emoji.SHIELD, "Подтверждение входа с нового IP-адреса.") + "\n"
+            + Html.line(Emoji.BELL, "Настройка персональных уведомлений.") + "\n"
+            + Html.line(Emoji.MEGAPHONE, "Новости, ивенты и розыгрыши.") + "\n\n"
+
+            + Html.subtitle(Emoji.GAMEPAD, "ИНФОРМАЦИЯ О СЕРВЕРЕ") + "\n\n"
+            + Html.line(Emoji.FLAG, "IP: ") + Html.code("freedom.servop.ru") + "\n"
+            + Html.field(Emoji.GAMEPAD, "Версия", "26.3") + "\n"
+            + Html.line(Emoji.GLOBE, "Сайт: ")
+            + Html.link("freedom-minecraft.ru", "https://freedom-minecraft.ru/") + "\n\n"
+
+            + Html.line(Emoji.BOOK, "Все доступные команды — /help");
+
+        return Reply.of(text);
     }
 
     @Override
