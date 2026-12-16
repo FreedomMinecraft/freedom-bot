@@ -72,7 +72,7 @@ public final class GuideSync {
             var clans = request.clans().stream()
                 .map(c -> {
                     UUID id = UUID.fromString(c.clanUuid());
-                    return new Clan(id, c.tag(), c.leaderNick(), c.deputyNicks(),
+                    return new Clan(id, UUID.fromString(c.leaderUuid()), c.tag(), c.leaderNick(), c.deputyNicks(),
                         c.memberCount(), descriptions.getOrDefault(id, ""));
                 }).toList();
             return new Snapshot(List.of(), clans);

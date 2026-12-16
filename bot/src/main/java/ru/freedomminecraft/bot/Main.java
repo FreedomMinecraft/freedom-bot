@@ -132,11 +132,12 @@ public class Main {
         GuideSync guide = new GuideSync(guideRepository);
         RacesCommand races = new RacesCommand(guide.races());
         ClansCommand clans = new ClansCommand(guide.clans());
-        ClanCommand clan = new ClanCommand(guide.clans());
+        ClanCommand clan = new ClanCommand(guide.clans(), links);
+        ClanDescriptionCommand clanDescription = new ClanDescriptionCommand(links, guideRepository, dialogs, clan);
         registry.register(races);
         registry.register(clans);
         registry.register(clan);
-        registry.register(new ClanDescriptionCommand(links, guideRepository));
+        registry.register(clanDescription);
         registry.register(new PingCommand());
         registry.register(new AuthorCommand());
 
@@ -149,6 +150,7 @@ public class Main {
         callbacks.register(subscriptionMenu);
         callbacks.register(mainMenu);
         callbacks.register(new GuideCallbacks(races, clans, clan));
+        callbacks.register(clanDescription);
         callbacks.register(cancel);
         callbacks.register(linking);
         callbacks.register(me);

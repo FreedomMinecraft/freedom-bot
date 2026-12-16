@@ -19,7 +19,7 @@ public interface GuideDataSource {
 
     record Race(String name, int players){}
 
-    record Clan(UUID id, String name, String leader, List<String> deputies,
+    record Clan(UUID id, UUID leaderId, String name, String leader, List<String> deputies,
                 int members, String description){
         public Clan {
             deputies = List.copyOf(deputies);

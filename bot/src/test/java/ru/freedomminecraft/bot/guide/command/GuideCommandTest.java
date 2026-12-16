@@ -11,6 +11,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import ru.freedomminecraft.bot.link.account.InMemoryLinkRepository;
 import ru.freedomminecraft.bot.ui.callback.CallbackDispatcher;
 import ru.freedomminecraft.bot.ui.callback.CallbackResult;
 import ru.freedomminecraft.bot.ui.command.CommandDispatcher;
@@ -35,6 +36,7 @@ import static ru.freedomminecraft.bot.guide.command.GuideDataSource.Race;
 import static ru.freedomminecraft.bot.guide.command.GuideDataSource.Snapshot;
 
 class GuideCommandsTest {
+    private static final UUID LEADER_ID = new UUID(1, 0);
     private static final UUID CLAN_ID = new UUID(0, 1);
     private final AtomicReference<Optional<Snapshot>> snapshot = new AtomicReference<>();
     private CommandDispatcher commands;
@@ -44,13 +46,13 @@ class GuideCommandsTest {
     void setUp() {
         snapshot.set(Optional.of(new Snapshot(
             List.of(new Race("Эльфы", 0), new Race("Люди & гномы", 12)),
-            List.of(new Clan(CLAN_ID, "Северный <ветер>", "Chief&Co",
+            List.of(new Clan(CLAN_ID, LEADER_ID, "Северный <ветер>", "Chief&Co",
                 List.of("Deputy<1>"), 5, "Строим <базы> & дороги"))
         )));
         CommandRegistry registry = new CommandRegistry();
         RacesCommand races = new RacesCommand(snapshot::get);
         ClansCommand clans = new ClansCommand(snapshot::get);
-        ClanCommand clan = new ClanCommand(snapshot::get);
+        ClanCommand clan = new ClanCommand(snapshot::get, new InMemoryLinkRepository());
         registry.register(races);
         registry.register(clans);
         registry.register(clan);
@@ -124,7 +126,7 @@ class GuideCommandsTest {
     void ambiguousClanNamesStillOpenTheCorrectCardByUuid() {
         List<Clan> clans = new ArrayList<>(snapshot.get().orElseThrow().clans());
         UUID other = new UUID(0, 2);
-        clans.add(new Clan(other, "северный <ветер>", "OtherChief", List.of(), 1, ""));
+        clans.add(new Clan(other, LEADER_ID, "северный <ветер>", "OtherChief", List.of(), 1, ""));
         snapshot.set(Optional.of(new Snapshot(List.of(), clans)));
         assertTrue(slash("/clan Северный <ветер>").text().contains("несколько кланов"));
         Reply card = click("guide:clan." + other).update().orElseThrow();
@@ -136,7 +138,7 @@ class GuideCommandsTest {
     @Test
     void largeListsHaveNavigationAndLongNamesDontEnterCallbackData() {
         List<Clan> clans = IntStream.rangeClosed(1, 10).mapToObj(i ->
-            new Clan(new UUID(0, i), "%02d ".formatted(i) + "Очень длинное название ".repeat(20),
+            new Clan(new UUID(0, i), LEADER_ID, "%02d ".formatted(i) + "Очень длинное название ".repeat(20),
                 "Chief", List.of(), 1, "")).toList();
         List<Race> races = IntStream.rangeClosed(1, 10)
             .mapToObj(i -> new Race("Раса %02d".formatted(i), i)).toList();
@@ -161,7 +163,7 @@ class GuideCommandsTest {
     @Test
     void clanCardReturnsToThePageThatOpenedIt() {
         List<Clan> clans = IntStream.rangeClosed(1, 25).mapToObj(i ->
-                new Clan(new UUID(0, i), "Клан %02d".formatted(i), "Chief", List.of(), 1, ""))
+                new Clan(new UUID(0, i), LEADER_ID, "Клан %02d".formatted(i), "Chief", List.of(), 1, ""))
             .toList();
         snapshot.set(Optional.of(new Snapshot(List.of(), clans)));
 
@@ -237,7 +239,7 @@ class GuideCommandsTest {
 
     @Test
     void clanDescriptionCannotCloseQuoteOrInsertHtml() {
-        Clan clan = new Clan(CLAN_ID, "A&B", "Alex", List.of("Sam", "Steve"), 3,
+        Clan clan = new Clan(CLAN_ID, LEADER_ID, "A&B", "Alex", List.of("Sam", "Steve"), 3,
             "Строка 1\n</blockquote><b>текст</b>");
         snapshot.set(Optional.of(new Snapshot(List.of(), List.of(clan))));
         String text = slash("/clan A&B").text();

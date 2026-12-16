@@ -6,6 +6,7 @@ import java.util.function.IntFunction;
 import ru.freedomminecraft.bot.ui.callback.CallbackContext;
 import ru.freedomminecraft.bot.ui.callback.CallbackHandler;
 import ru.freedomminecraft.bot.ui.callback.CallbackResult;
+import ru.freedomminecraft.bot.ui.command.CommandContext;
 import ru.freedomminecraft.bot.ui.reply.Reply;
 
 public final class GuideCallbacks implements CallbackHandler {
@@ -45,7 +46,7 @@ public final class GuideCallbacks implements CallbackHandler {
             return switch (parts[0]) {
                 case "races" -> pageCallback(parts[1], page -> races.page(page, true));
                 case "clans" -> pageCallback(parts[1], page -> clans.page(page, true));
-                case "clan" -> clanCallback(parts[1]);
+                case "clan" -> clanCallback(parts[1], context);
                 default -> CallbackResult.notice(OUTDATED);
             };
         } catch (IllegalArgumentException ex) {
@@ -58,7 +59,7 @@ public final class GuideCallbacks implements CallbackHandler {
         return page < 0 ? CallbackResult.notice(OUTDATED) : CallbackResult.update(show.apply(page));
     }
 
-    private CallbackResult clanCallback(String argument) {
+    private CallbackResult clanCallback(String argument, CallbackContext context) {
         String[] parts = argument.split("\\.", 2);
         // Старые кнопки не содержат номера страницы.
         int page = parts.length == 1 ? 0 : Integer.parseInt(parts[0]);
@@ -66,6 +67,7 @@ public final class GuideCallbacks implements CallbackHandler {
             return CallbackResult.notice(OUTDATED);
         }
         UUID id = UUID.fromString(parts[parts.length - 1]);
-        return CallbackResult.update(clan.byId(id, page));
+        return CallbackResult.update(clan.byId(id, page,
+            new CommandContext(context.chatId(), context.userId(), "")));
     }
 }
