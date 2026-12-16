@@ -21,6 +21,8 @@ import ru.freedomminecraft.bot.guide.command.ClanCommand;
 import ru.freedomminecraft.bot.guide.command.ClansCommand;
 import ru.freedomminecraft.bot.guide.command.GuideCallbacks;
 import ru.freedomminecraft.bot.guide.command.RacesCommand;
+import ru.freedomminecraft.bot.ui.format.Emoji;
+import ru.freedomminecraft.bot.ui.format.Html;
 import ru.freedomminecraft.bot.ui.menu.MainMenu;
 import ru.freedomminecraft.bot.ui.reply.InlineButton;
 import ru.freedomminecraft.bot.ui.reply.Reply;
@@ -64,8 +66,12 @@ class GuideCommandsTest {
         InlineButton races = button(menu, "Расы");
         String text = slash("/races").text();
         assertEquals(text, click(races.callbackData()).update().orElseThrow().text());
-        assertTrue(text.contains("Люди &amp; гномы — 12"));
-        assertTrue(text.contains("Эльфы — 0"));
+        assertEquals(Emoji.TOTEM, races.emoji().orElseThrow());
+        assertTrue(text.startsWith(Html.title(Emoji.TOTEM, "РАСЫ FREEDOM")));
+        assertTrue(text.contains("Всего рас: <b>2</b>"));
+        assertFalse(text.contains("Страница"));
+        assertTrue(text.contains("<b>Люди &amp; гномы</b> — 12"));
+        assertTrue(text.contains("<b>Эльфы</b> — 0"));
     }
 
     @Test
@@ -89,7 +95,7 @@ class GuideCommandsTest {
         assertTrue(card.text().contains("Описание: Строим &lt;базы&gt; &amp; дороги"));
         Reply list = click(button(card, "⬅️ К списку").callbackData()).update().orElseThrow();
         assertEquals(slash("/clans").text(), list.text());
-        assertEquals("menu:section.GUIDE", button(list, "⬅️ Назад").callbackData());
+        assertEquals("menu:section.GUIDE", button(list, "Назад").callbackData());
     }
 
     @Test
@@ -139,14 +145,14 @@ class GuideCommandsTest {
         Reply first = slash("/clans");
         assertTrue(first.text().contains("08 Очень"));
         assertFalse(first.text().contains("09 Очень"));
-        Reply second = click(button(first, "Следующая ▶️").callbackData()).update().orElseThrow();
+        Reply second = click(button(first, "Следующая").callbackData()).update().orElseThrow();
         assertTrue(second.text().contains("10 Очень"));
-        assertEquals("guide:clans.0", button(second, "◀️ Предыдущая").callbackData());
-        assertEquals("menu:section.GUIDE", button(second, "⬅️ Назад").callbackData());
+        assertEquals("guide:clans.0", button(second, "Предыдущая").callbackData());
+        assertEquals("menu:section.GUIDE", button(second, "Назад").callbackData());
 
-        Reply racesSecond = click(button(slash("/races"), "Следующая ▶️").callbackData())
+        Reply racesSecond = click(button(slash("/races"), "Следующая").callbackData())
             .update().orElseThrow();
-        assertTrue(racesSecond.text().contains("Раса 10 — 10"));
+        assertTrue(racesSecond.text().contains("<b>Раса 10</b> — 10"));
         assertFalse(racesSecond.text().contains("Раса 08"));
     }
 
@@ -159,7 +165,7 @@ class GuideCommandsTest {
 
         Reply list = slash("/clans");
         for (int i = 0; i < 2; i++) {
-            list = click(button(list, "Следующая ▶️").callbackData()).update().orElseThrow();
+            list = click(button(list, "Следующая").callbackData()).update().orElseThrow();
         }
         InlineButton clan = button(list, "Клан 17");
         assertEquals("guide:clan.2." + new UUID(0, 17), clan.callbackData());
@@ -167,6 +173,44 @@ class GuideCommandsTest {
         assertTrue(card.text().contains("<b>Клан 17</b>"));
         assertEquals(list, click(button(card, "⬅️ К списку").callbackData()).update().orElseThrow());
         assertEquals("guide:clans.0", button(slash("/clan Клан 17"), "⬅️ К списку").callbackData());
+    }
+
+    @Test
+    void racesKeepPageNumbersAndReturnToGuide() {
+        var races = IntStream.rangeClosed(1, 17)
+            .mapToObj(i -> new Race("Раса %02d".formatted(i), i)).toList();
+        snapshot.set(Optional.of(new Snapshot(races, List.of())));
+
+        Reply first = click("menu:races").update().orElseThrow();
+        assertTrue(first.text().contains("Страница 1 из 3"));
+        assertEquals(Emoji.ARROW_RIGHT, button(first, "Следующая").emoji().orElseThrow());
+        assertEquals(1, first.keyboard().orElseThrow().rows().getFirst().size());
+
+        Reply second = click(button(first, "Следующая").callbackData()).update().orElseThrow();
+        assertTrue(second.text().contains("Страница 2 из 3"));
+        assertEquals(Emoji.ARROW_LEFT, button(second, "Предыдущая").emoji().orElseThrow());
+        assertEquals(first, click(button(second, "Предыдущая").callbackData()).update().orElseThrow());
+
+        Reply last = click(button(second, "Следующая").callbackData()).update().orElseThrow();
+        assertTrue(last.text().contains("Страница 3 из 3"));
+        assertTrue(last.text().contains("<b>Раса 17</b> — 17"));
+        assertEquals(1, last.keyboard().orElseThrow().rows().getFirst().size());
+        assertEquals(Emoji.BACK, button(last, "Назад").emoji().orElseThrow());
+        assertEquals(click("menu:section.GUIDE").update(), click(button(last, "Назад").callbackData()).update());
+    }
+
+    @Test
+    void outdatedRacePageUsesLatestSnapshot() {
+        Reply reply = click("guide:races.99").update().orElseThrow();
+        assertEquals(slash("/races").text(), reply.text());
+        assertEquals(1, reply.keyboard().orElseThrow().rows().size());
+        assertEquals("menu:section.GUIDE", button(reply, "Назад").callbackData());
+
+        snapshot.set(Optional.empty());
+        Reply missing = click("guide:races.1").update().orElseThrow();
+        assertTrue(missing.text().contains(Emoji.TIMER.html()));
+        assertEquals("menu:section.GUIDE", button(missing, "Назад").callbackData());
+        assertTrue(click("guide:races.-1").notice().isPresent());
     }
 
     private Reply slash(String text) {
