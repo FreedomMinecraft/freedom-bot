@@ -56,4 +56,40 @@ public class HtmlTest {
 
         assertEquals(emoji + " <b>КОМАНДЫ</b> " + emoji, Html.title(Emoji.BOOK, "КОМАНДЫ"));
     }
+
+    @Test
+    void italicEscapesText() {
+        assertEquals("<i>Игрок &amp; клан</i>",
+            Html.italic("Игрок & клан"));
+    }
+
+    @Test
+    void quoteEscapesText() {
+        assertEquals("<blockquote>Клан &lt;Север&gt;</blockquote>",
+            Html.quote("Клан <Север>"));
+    }
+
+    @Test
+    void subtitleStartsWithEmoji() {
+        assertEquals(Emoji.BOOK.html() + " <b>ОПИСАНИЕ</b>",
+            Html.subtitle(Emoji.BOOK, "ОПИСАНИЕ"));
+    }
+
+    @Test
+    void lineContainsEmojiAndBullet() {
+        assertEquals(Emoji.WARNING.html() + " • Игрок &amp; клан",
+            Html.line(Emoji.WARNING, "Игрок & клан"));
+    }
+
+    @Test
+    void fieldHighlightsValue() {
+        assertEquals(Emoji.PLAYER.html() + " • Никнейм: <b>Steve</b>",
+            Html.field(Emoji.PLAYER, "Никнейм", "Steve"));
+    }
+
+    @Test
+    void fieldEscapesLabelAndValue() {
+        assertEquals(Emoji.FLAG.html() + " • Имя &amp; тег: <b>&lt;Север&gt;</b>",
+            Html.field(Emoji.FLAG, "Имя & тег", "<Север>"));
+    }
 }
