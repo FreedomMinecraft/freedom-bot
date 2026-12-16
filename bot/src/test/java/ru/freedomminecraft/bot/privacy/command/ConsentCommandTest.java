@@ -18,6 +18,7 @@ import ru.freedomminecraft.bot.privacy.ConsentRepository;
 import ru.freedomminecraft.bot.privacy.InMemoryConsentRepository;
 import ru.freedomminecraft.bot.ui.reply.InlineButton;
 import ru.freedomminecraft.bot.ui.reply.Reply;
+import ru.freedomminecraft.bot.ui.format.Emoji;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -58,7 +59,7 @@ public class ConsentCommandTest {
     void offerListsStoredData() {
         String text = ConsentCommand.offer().text();
 
-        assertTrue(text.contains("Telegram id"));
+        assertTrue(text.contains("Telegram ID"));
         assertTrue(text.contains("UUID"));
     }
 
@@ -114,5 +115,17 @@ public class ConsentCommandTest {
         String help = registry.find("help").get().execute(TestContext.of("")).text();
 
         assertTrue(help.contains("/consent — Согласие на обработку данных"));
+    }
+
+    @Test
+    void consentOfferHasPremiumButtonAndFormatting() {
+        Reply reply = ConsentCommand.offer();
+        var button = reply.keyboard().orElseThrow().rows().getFirst().getFirst();
+
+        assertEquals(Emoji.CHECK, button.emoji().orElseThrow());
+        assertEquals("Дать согласие", button.text());
+        assertTrue(reply.text().contains(Emoji.SHIELD.html()));
+        assertTrue(reply.text().contains("<blockquote>"));
+        assertTrue(reply.text().contains("/deletedata"));
     }
 }

@@ -18,6 +18,7 @@ import ru.freedomminecraft.bot.link.code.LinkCodes;
 import ru.freedomminecraft.bot.link.code.PendingCode;
 import ru.freedomminecraft.bot.ui.reply.InlineKeyboard;
 import ru.freedomminecraft.bot.ui.reply.Reply;
+import ru.freedomminecraft.bot.ui.format.Emoji;
 
 public class LinkCommand implements Command{
     private final LinkRepository links;
@@ -65,13 +66,21 @@ public class LinkCommand implements Command{
     }
 
     static String alreadyLinked(String nick) {
-        return "Аккаунт уже привязан к нику " + Html.bold(nick) + ".\n"
-            + "Отвязать - в /me.";
+        return Html.title(Emoji.LINK, "ПРИВЯЗКА АККАУНТА") + "\n\n"
+            + Html.line(Emoji.WARNING, "К вашему Telegram уже привязан игровой аккаунт.") + "\n\n"
+            + Html.field(Emoji.PLAYER, "Никнейм", nick) + "\n\n"
+            + Html.line(Emoji.GAMEPAD, "Управление аккаунтом — /me");
     }
 
     static String instruction(LinkCode code) {
-        return "Зайдите на сервер и введите:\n"
+        return Html.title(Emoji.LINK, "ПРИВЯЗКА АККАУНТА") + "\n\n"
+            + Html.line(Emoji.GAMEPAD, "Зайдите на сервер FREEDOM.") + "\n"
+            + Html.line(Emoji.KEY, "Введите следующую команду в игровом чате:") + "\n\n"
             + Html.code("/tglink " + code.value()) + "\n\n"
-            + "Код действует " + LinkCodes.LIFETIME.toMinutes() + " минут.";
+            + Html.field(Emoji.TIMER, "Срок действия кода",
+            LinkCodes.LIFETIME.toMinutes() + " минут") + "\n\n"
+            + Html.quote(
+            "Никому не передавайте этот код, даже представителям администрации."
+        );
     }
 }

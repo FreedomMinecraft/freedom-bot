@@ -22,6 +22,7 @@ import ru.freedomminecraft.bot.link.code.LinkCode;
 import ru.freedomminecraft.bot.link.code.LinkCodeGenerator;
 import ru.freedomminecraft.bot.link.code.LinkCodes;
 import ru.freedomminecraft.bot.ui.reply.Reply;
+import ru.freedomminecraft.bot.ui.format.Emoji;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -145,5 +146,21 @@ class LinkCommandTest {
         command.execute(TestContext.of(""));
 
         assertTrue(dialogs.current(USER).isEmpty());
+    }
+
+    @Test
+    void instructionHasFormattedCodeAndLifetime() {
+        Reply reply = command.execute(TestContext.of(""));
+        LinkCode code = codeOf(USER);
+
+        assertTrue(reply.text().contains(Emoji.LINK.html()));
+        assertTrue(reply.text().contains(Emoji.TIMER.html()));
+        assertTrue(reply.text().contains(
+            "<code>/tglink " + code.value() + "</code>"
+        ));
+        assertTrue(reply.text().contains(
+            LinkCodes.LIFETIME.toMinutes() + " минут"
+        ));
+        assertTrue(reply.text().contains("<blockquote>"));
     }
 }

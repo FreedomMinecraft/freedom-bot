@@ -6,9 +6,13 @@ import ru.freedomminecraft.bot.ui.format.Html;
 import ru.freedomminecraft.bot.link.code.LinkCode;
 import ru.freedomminecraft.bot.link.code.LinkCodes;
 import ru.freedomminecraft.bot.ui.reply.Reply;
+import ru.freedomminecraft.bot.ui.format.Emoji;
 
 class WaitingForCode implements Dialog {
-    static final String EXPIRED = "Код истек. Получите новый: /link";
+    static final String EXPIRED =
+        Html.title(Emoji.TIMER, "СРОК ДЕЙСТВИЯ КОДА ИСТЁК") + "\n\n"
+            + Html.line(Emoji.WARNING, "Этот код больше недействителен.") + "\n\n"
+            + Html.line(Emoji.LINK, "Получить новый код — /link");
 
     private final LinkCode code;
     private final LinkCodes codes;
@@ -36,8 +40,9 @@ class WaitingForCode implements Dialog {
     }
 
     static String reminder(LinkCode code) {
-        return "Код вводится не здесь, а в игре:\n"
+        return Html.title(Emoji.LINK, "ПРИВЯЗКА АККАУНТА") + "\n\n"
+            + Html.line(Emoji.WARNING, "Команду необходимо ввести в чате Minecraft.") + "\n\n"
             + Html.code("/tglink " + code.value()) + "\n\n"
-            + "Передумали - /cancel";
+            + Html.line(Emoji.CROSS, "Отменить привязку — /cancel");
     }
 }

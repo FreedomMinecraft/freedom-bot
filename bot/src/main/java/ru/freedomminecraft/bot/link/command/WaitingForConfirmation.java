@@ -7,7 +7,7 @@ import ru.freedomminecraft.bot.ui.command.CommandContext;
 import ru.freedomminecraft.bot.ui.dialog.Dialog;
 import ru.freedomminecraft.bot.ui.reply.Reply;
 
-/** Шаг "ждем подтверждения": код введен в игре, владелец Telegram должен нажать "Да" или "Нет" */
+/** Ожидание подтверждения привязки игрового аккаунта в Telegram. */
 record WaitingForConfirmation(UUID playerId, String nick, Instant deadline) implements Dialog{
 
     @Override

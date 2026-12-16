@@ -24,6 +24,7 @@ import ru.freedomminecraft.bot.ui.reply.InlineKeyboard;
 import ru.freedomminecraft.bot.ui.reply.MessageSender;
 import ru.freedomminecraft.bot.ui.reply.Reply;
 import ru.freedomminecraft.common.api.link.LinkResult;
+import ru.freedomminecraft.bot.ui.format.Emoji;
 
 /**
  * Вторая половина привязки: плагин прислал код, бот спрашивает владельца Telegram
@@ -34,10 +35,20 @@ public class AccountLinking implements CallbackHandler, LinkRequestHandler {
     static final String YES = "yes";
     static final String NO = "no";
 
-    static final String OUTDATED = "Кнопка устарела.";
-    static final String DECLINED = "Привязка отменена.";
-    static final String TIME_IS_OUT = "Время на подтверждение вышло. Начните заново: /link";
-    static final String TAKEN = "Этот игровой аккаунт уже привязан к другому Telegram.";
+    static final String OUTDATED = "Запрос привязки устарел. Используйте /link.";
+    static final String DECLINED =
+        Html.title(Emoji.LINK, "ПРИВЯЗКА АККАУНТА") + "\n\n"
+            + Html.line(Emoji.CROSS, "Привязка аккаунта отменена.") + "\n\n"
+            + Html.line(Emoji.GAMEPAD, "Начать заново — /link");
+    static final String TIME_IS_OUT =
+        Html.title(Emoji.TIMER, "ВРЕМЯ ВЫШЛО") + "\n\n"
+            + Html.line(Emoji.WARNING, "Время на подтверждение привязки истекло.") + "\n\n"
+            + Html.line(Emoji.LINK, "Получить новый код — /link");
+    static final String TAKEN =
+        Html.title(Emoji.WARNING, "ОШИБКА ПРИВЯЗКИ") + "\n\n"
+            + Html.line(Emoji.LOCK,
+            "Игровой аккаунт уже привязан к другому Telegram.") + "\n\n"
+            + Html.line(Emoji.SOS, "Обратиться в поддержку — /admins");
 
     private final LinkRepository links;
     private final LinkCodes codes;
@@ -98,7 +109,10 @@ public class AccountLinking implements CallbackHandler, LinkRequestHandler {
         return PREFIX;
     }
 
-    /** Нажата «Да, это я» или «Нет». Данные кнопки: {@code yes:<uuid>} или {@code no:<uuid>}. */
+    /**
+     * Обрабатывает нажатие «Привязать» или «Отклонить».
+     * Данные кнопки: {@code yes:<uuid>} или {@code no:<uuid>}.
+     */
     @Override
     public synchronized CallbackResult handle(CallbackContext context) {
         long userId = context.userId();
@@ -134,14 +148,28 @@ public class AccountLinking implements CallbackHandler, LinkRequestHandler {
     }
 
     static Reply question(UUID playerId, String nick) {
-        InlineButton yes = new InlineButton("Да, это я", PREFIX + SEPARATOR + YES + SEPARATOR + playerId);
-        InlineButton no = new InlineButton("Нет", PREFIX + SEPARATOR + NO + SEPARATOR + playerId);
-        String text = "Привязать Telegram к игровому аккаунту " + Html.bold(nick) + "?\n\n"
-            + "Если код вводили не вы — нажмите «Нет».";
+        InlineButton yes = new InlineButton(
+            Emoji.CHECK,
+            "Привязать",
+            PREFIX + SEPARATOR + YES + SEPARATOR + playerId
+        );
+        InlineButton no = new InlineButton(
+            Emoji.CROSS,
+            "Отклонить",
+            PREFIX + SEPARATOR + NO + SEPARATOR + playerId
+        );
+        String text = Html.title(Emoji.LINK, "ПОДТВЕРЖДЕНИЕ ПРИВЯЗКИ") + "\n\n"
+            + Html.field(Emoji.PLAYER, "Никнейм", nick) + "\n\n"
+            + "Привязать этот игровой аккаунт к вашему Telegram?\n\n"
+            + Html.quote("Если вы не вводили код в Minecraft, отклоните запрос.");
         return Reply.withKeyboard(text, new InlineKeyboard(List.of(List.of(yes, no))));
     }
 
     static String linked(String nick) {
-        return "Аккаунт " + Html.bold(nick) + " привязан.";
+        return Html.title(Emoji.CHECK, "АККАУНТ ПРИВЯЗАН") + "\n\n"
+            + Html.field(Emoji.PLAYER, "Никнейм", nick) + "\n\n"
+            + Html.line(Emoji.SHIELD,
+            "Теперь вход с нового IP-адреса потребует подтверждения через Telegram.") + "\n\n"
+            + Html.line(Emoji.GAMEPAD, "Управление аккаунтом — /me");
     }
 }

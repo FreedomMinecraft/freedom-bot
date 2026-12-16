@@ -17,14 +17,21 @@ import ru.freedomminecraft.bot.ui.format.Html;
 import ru.freedomminecraft.bot.ui.reply.InlineButton;
 import ru.freedomminecraft.bot.ui.reply.InlineKeyboard;
 import ru.freedomminecraft.bot.ui.reply.Reply;
+import ru.freedomminecraft.bot.link.code.LinkCodes;
 
 public class ConsentCommand implements Command, CallbackHandler {
     static final String PREFIX = "consent";
     static final String AGREE = "yes";
     public static final String POLICY_URL = "https://github.com/FreedomMinecraft/freedom-bot/blob/main/PRIVACY.md";
-    static final String GIVEN = "Спасибо, согласие сохранено. Теперь можно привязать аккаунт: /link";
-    static final String ALREADY_GIVEN = "Вы уже дали согласие на обработку данных.";
-    static final String OUTDATED = "Кнопка устарела. Откройте /consent еще раз.";
+    static final String GIVEN =
+        Html.title(Emoji.SHIELD, "ОБРАБОТКА ДАННЫХ") + "\n\n"
+            + Html.line(Emoji.CHECK, "Согласие на обработку данных сохранено.") + "\n\n"
+            + Html.line(Emoji.LINK, "Привязать игровой аккаунт — /link");
+    static final String ALREADY_GIVEN =
+        Html.title(Emoji.SHIELD, "ОБРАБОТКА ДАННЫХ") + "\n\n"
+            + Html.line(Emoji.CHECK, "Вы уже дали согласие на обработку данных.") + "\n\n"
+            + Html.line(Emoji.BOOK, "Посмотреть свои данные — /mydata");
+    static final String OUTDATED = "Кнопка устарела. Откройте /consent ещё раз.";
 
     private final ConsentRepository consents;
     private final Clock clock;
@@ -74,14 +81,23 @@ public class ConsentCommand implements Command, CallbackHandler {
 
     public static Reply offer() {
         String text = Html.title(Emoji.SHIELD, "СОГЛАСИЕ НА ОБРАБОТКУ ДАННЫХ") + "\n\n"
-            + "Чтобы привязать игровой аккаунт, бот хранит:\n"
-            + Html.BULLET + "ваш Telegram id\n"
-            + Html.BULLET + "ник и UUID игрока Minecraft\n"
-            + Html.BULLET + "одноразовый код привязки (до 10 минут)\n"
-            + Html.BULLET + "подтверждённые IP входа (при использовании второго фактора)\n\n"
-            + "Данные не передаются третьим лицам. Отозвать согласие и удалить данные можно в любой момент.\n\n"
-            + "Подробно: " + Html.link("политика обработки данных", POLICY_URL);
-        InlineButton agree = new InlineButton("✅ Согласен", PREFIX + SEPARATOR + AGREE);
+            + "Для привязки игрового аккаунта необходимо ваше согласие "
+            + "на обработку данных.\n\n"
+            + Html.subtitle(Emoji.BOOK, "КАКИЕ ДАННЫЕ МЫ ХРАНИМ?") + "\n\n"
+            + Html.line(Emoji.TELEGRAM, "Ваш Telegram ID.") + "\n"
+            + Html.line(Emoji.PLAYER, "Никнейм и UUID игрока Minecraft.") + "\n"
+            + Html.line(Emoji.KEY, "Одноразовый код привязки до "
+            + LinkCodes.LIFETIME.toMinutes() + " минут.") + "\n"
+            + Html.line(Emoji.GLOBE,
+            "Подтверждённые IP-адреса при использовании второго фактора.") + "\n\n"
+            + Html.quote(
+            "Вы можете в любой момент отозвать согласие "
+                + "и удалить свои данные через /deletedata.") + "\n\n"
+            + Emoji.BOOK.html() + " • "
+            + Html.link("Политика обработки данных", POLICY_URL);
+
+        InlineButton agree = new InlineButton(Emoji.CHECK, "Дать согласие", PREFIX + SEPARATOR + AGREE);
+
         return Reply.withKeyboard(text, new InlineKeyboard(List.of(List.of(agree))));
     }
 

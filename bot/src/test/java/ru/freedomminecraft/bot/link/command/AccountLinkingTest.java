@@ -25,6 +25,7 @@ import ru.freedomminecraft.bot.link.code.LinkCodes;
 import ru.freedomminecraft.bot.ui.reply.InlineButton;
 import ru.freedomminecraft.bot.ui.reply.Reply;
 import ru.freedomminecraft.common.api.link.LinkResult;
+import ru.freedomminecraft.bot.ui.format.Emoji;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -220,5 +221,24 @@ class AccountLinkingTest {
         }
 
         assertEquals(LinkResult.CONFIRM_SENT, linking.request(codes.issue(ALICE).code(), ALEX, "Alex"));
+    }
+
+    @Test
+    void confirmationHasPremiumButtons() {
+        Reply reply = AccountLinking.question(STEVE, "Steve");
+        var buttons = reply.keyboard().orElseThrow().rows().getFirst();
+
+        assertEquals(Emoji.CHECK, buttons.getFirst().emoji().orElseThrow());
+        assertEquals(Emoji.CROSS, buttons.getLast().emoji().orElseThrow());
+        assertEquals("Привязать", buttons.getFirst().text());
+        assertEquals("Отклонить", buttons.getLast().text());
+    }
+
+    @Test
+    void confirmationEscapesNickname() {
+        Reply reply = AccountLinking.question(STEVE, "<Steve>");
+
+        assertTrue(reply.text().contains("<b>&lt;Steve&gt;</b>"));
+        assertTrue(reply.text().contains("<blockquote>"));
     }
 }
