@@ -5,6 +5,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Optional;
 
+import ru.freedomminecraft.bot.link.account.AccountLink;
+import ru.freedomminecraft.bot.link.account.LinkRepository;
+import ru.freedomminecraft.bot.login.LoginConfirmation;
 import ru.freedomminecraft.bot.ui.callback.CallbackContext;
 import ru.freedomminecraft.bot.ui.callback.CallbackHandler;
 import ru.freedomminecraft.bot.ui.callback.CallbackResult;
@@ -14,13 +17,10 @@ import ru.freedomminecraft.bot.ui.command.CommandGroup;
 import ru.freedomminecraft.bot.ui.command.MenuSection;
 import ru.freedomminecraft.bot.ui.format.Emoji;
 import ru.freedomminecraft.bot.ui.format.Html;
-import ru.freedomminecraft.bot.link.account.AccountLink;
-import ru.freedomminecraft.bot.link.account.LinkRepository;
+import ru.freedomminecraft.bot.ui.menu.MainMenu;
 import ru.freedomminecraft.bot.ui.reply.InlineButton;
 import ru.freedomminecraft.bot.ui.reply.InlineKeyboard;
 import ru.freedomminecraft.bot.ui.reply.Reply;
-import ru.freedomminecraft.bot.login.LoginConfirmation;
-import ru.freedomminecraft.bot.ui.format.Emoji;
 
 public class MeCommand implements Command, CallbackHandler {
     static final String PREFIX = "me";
@@ -31,11 +31,11 @@ public class MeCommand implements Command, CallbackHandler {
     static final String NOT_LINKED =
         Html.title(Emoji.GAMEPAD, "ИГРОВОЙ АККАУНТ") + "\n\n"
             + Html.line(Emoji.CROSS, "Игровой аккаунт не привязан.") + "\n\n"
-            + Html.line(Emoji.LINK, "Для привязки аккаунта используйте /link.");
+            + Html.line(Emoji.LINK, "Нажмите «Привязать аккаунт» или используйте /link.");
     static final String UNLINKED =
         Html.title(Emoji.LINK, "ОТВЯЗКА АККАУНТА") + "\n\n"
             + Html.line(Emoji.CHECK, "Игровой аккаунт успешно отвязан.") + "\n\n"
-            + Html.line(Emoji.GAMEPAD, "Для повторной привязки используйте /link.");
+            + Html.line(Emoji.GAMEPAD, "Вы можете привязать аккаунт заново.");
     static final String OUTDATED = "Кнопка устарела. Откройте /me ещё раз.";
 
     /** Дата привязки по МСК */
@@ -82,13 +82,13 @@ public class MeCommand implements Command, CallbackHandler {
 
     @Override
     public Reply execute(CommandContext context) {
-        return card(context.userId());
+        return MainMenu.withBack(card(context.userId()), section());
     }
 
     private Reply card(long userId) {
         Optional<AccountLink> link = links.findByUser(userId);
         if (link.isEmpty()) {
-            return Reply.of(NOT_LINKED);
+            return LinkCommand.prompt(NOT_LINKED);
         }
         InlineButton unlink = new InlineButton(Emoji.LINK, "Отвязать аккаунт", callbackData(ASK));
         return Reply.withKeyboard(profile(link.get()), new InlineKeyboard(List.of(List.of(unlink))));
@@ -122,8 +122,8 @@ public class MeCommand implements Command, CallbackHandler {
         long userId = context.userId();
         return switch (context.payload()) {
             case ASK -> askConfirmation(userId);
-            case YES -> CallbackResult.update(Reply.of(login.unlink(userId) ? UNLINKED : NOT_LINKED));
-            case NO -> CallbackResult.update(card(userId));
+            case YES -> CallbackResult.update(LinkCommand.prompt(login.unlink(userId) ? UNLINKED : NOT_LINKED));
+            case NO -> CallbackResult.update(MainMenu.withBack(card(userId), section()));
             default -> CallbackResult.notice(OUTDATED);
         };
     }
@@ -131,7 +131,7 @@ public class MeCommand implements Command, CallbackHandler {
     private CallbackResult askConfirmation(long userId) {
         Optional<AccountLink> link = links.findByUser(userId);
         if (link.isEmpty()) {
-            return CallbackResult.update(Reply.of(NOT_LINKED));
+            return CallbackResult.update(LinkCommand.prompt(NOT_LINKED));
         }
         InlineButton yes = new InlineButton(Emoji.CHECK, "Отвязать", callbackData(YES));
         InlineButton no = new InlineButton(Emoji.CROSS, "Отмена", callbackData(NO));

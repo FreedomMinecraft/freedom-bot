@@ -110,9 +110,11 @@ public class DeleteDataCommandTest {
 
     @Test
     void resultRemovesConfirmationButtons() {
-        assertTrue(press("no").update().orElseThrow().keyboard().isEmpty());
+        var kept = press("no").update().orElseThrow().keyboard().orElseThrow();
+        assertEquals(List.of(List.of(new InlineButton(Emoji.BACK, "Назад", "menu:mydata"))), kept.rows());
         press("ask");
-        assertTrue(press("yes").update().orElseThrow().keyboard().isEmpty());
+        var deleted = press("yes").update().orElseThrow().keyboard().orElseThrow();
+        assertEquals(List.of(List.of(new InlineButton(Emoji.BACK, "Назад", "menu:section.MAIN"))), deleted.rows());
     }
 
     @Test

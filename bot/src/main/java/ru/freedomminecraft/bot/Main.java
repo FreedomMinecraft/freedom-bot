@@ -120,7 +120,8 @@ public class Main {
         registry.register(new SubscribeCommand(subscriptionMenu));
         registry.register(cancel);
         registry.register(consent);
-        registry.register(new LinkCommand(links, codes, dialogs, consents));
+        LinkCommand link = new LinkCommand(links, codes, dialogs, consents);
+        registry.register(link);
         registry.register(me);
         registry.register(new MyDataCommand(personalData));
         registry.register(deleteData);
@@ -153,6 +154,7 @@ public class Main {
         callbacks.register(clanDescription);
         callbacks.register(cancel);
         callbacks.register(linking);
+        callbacks.register(link);
         callbacks.register(me);
         callbacks.register(consent);
         callbacks.register(deleteData);

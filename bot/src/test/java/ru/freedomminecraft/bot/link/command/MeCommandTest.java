@@ -67,7 +67,10 @@ class MeCommandTest {
         Reply reply = me.execute(TestContext.of(""));
 
         assertEquals(MeCommand.NOT_LINKED, reply.text());
-        assertTrue(reply.keyboard().isEmpty());
+        var rows = reply.keyboard().orElseThrow().rows();
+        assertEquals(2, rows.size());
+        assertEquals(new InlineButton(Emoji.LINK, "Привязать аккаунт", "bind:start"), rows.getFirst().getFirst());
+        assertEquals("menu:section.ACCOUNT", rows.getLast().getFirst().callbackData());
     }
 
     @Test
@@ -104,6 +107,8 @@ class MeCommandTest {
         CallbackResult result = press(USER, MeCommand.YES);
 
         assertEquals(MeCommand.UNLINKED, textAfter(result));
+        assertEquals("bind:start", result.update().orElseThrow().keyboard().orElseThrow()
+            .rows().getFirst().getFirst().callbackData());
         assertTrue(links.findByUser(USER).isEmpty());
         assertTrue(links.findByPlayer(STEVE).isEmpty());
     }
@@ -123,6 +128,7 @@ class MeCommandTest {
         CallbackResult result = press(USER, MeCommand.NO);
 
         assertEquals(MeCommand.profile(link), textAfter(result));
+        assertEquals(me.execute(TestContext.of("")), result.update().orElseThrow());
         assertTrue(links.findByUser(USER).isPresent());
     }
 

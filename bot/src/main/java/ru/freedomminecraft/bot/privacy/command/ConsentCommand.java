@@ -4,6 +4,9 @@ import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
 
+import ru.freedomminecraft.bot.link.code.LinkCodes;
+import ru.freedomminecraft.bot.link.command.LinkCommand;
+import ru.freedomminecraft.bot.privacy.ConsentRepository;
 import ru.freedomminecraft.bot.ui.callback.CallbackContext;
 import ru.freedomminecraft.bot.ui.callback.CallbackHandler;
 import ru.freedomminecraft.bot.ui.callback.CallbackResult;
@@ -11,13 +14,12 @@ import ru.freedomminecraft.bot.ui.command.Command;
 import ru.freedomminecraft.bot.ui.command.CommandContext;
 import ru.freedomminecraft.bot.ui.command.CommandGroup;
 import ru.freedomminecraft.bot.ui.command.MenuSection;
-import ru.freedomminecraft.bot.privacy.ConsentRepository;
 import ru.freedomminecraft.bot.ui.format.Emoji;
 import ru.freedomminecraft.bot.ui.format.Html;
+import ru.freedomminecraft.bot.ui.menu.MainMenu;
 import ru.freedomminecraft.bot.ui.reply.InlineButton;
 import ru.freedomminecraft.bot.ui.reply.InlineKeyboard;
 import ru.freedomminecraft.bot.ui.reply.Reply;
-import ru.freedomminecraft.bot.link.code.LinkCodes;
 
 public class ConsentCommand implements Command, CallbackHandler {
     static final String PREFIX = "consent";
@@ -98,7 +100,8 @@ public class ConsentCommand implements Command, CallbackHandler {
 
         InlineButton agree = new InlineButton(Emoji.CHECK, "Дать согласие", PREFIX + SEPARATOR + AGREE);
 
-        return Reply.withKeyboard(text, new InlineKeyboard(List.of(List.of(agree))));
+        return MainMenu.withBack(Reply.withKeyboard(text, new InlineKeyboard(List.of(List.of(agree)))),
+            MenuSection.ACCOUNT);
     }
 
     @Override
@@ -112,6 +115,6 @@ public class ConsentCommand implements Command, CallbackHandler {
             return CallbackResult.notice(OUTDATED);
         }
         consents.give(context.userId(), clock.instant());
-        return CallbackResult.update(Reply.of(GIVEN));
+        return CallbackResult.update(LinkCommand.prompt(GIVEN));
     }
 }

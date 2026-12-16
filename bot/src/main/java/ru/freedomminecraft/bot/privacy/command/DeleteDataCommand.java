@@ -2,15 +2,17 @@ package ru.freedomminecraft.bot.privacy.command;
 
 import java.util.List;
 
+import ru.freedomminecraft.bot.privacy.PersonalData;
 import ru.freedomminecraft.bot.ui.callback.CallbackContext;
 import ru.freedomminecraft.bot.ui.callback.CallbackHandler;
 import ru.freedomminecraft.bot.ui.callback.CallbackResult;
 import ru.freedomminecraft.bot.ui.command.Command;
 import ru.freedomminecraft.bot.ui.command.CommandContext;
 import ru.freedomminecraft.bot.ui.command.CommandGroup;
-import ru.freedomminecraft.bot.privacy.PersonalData;
+import ru.freedomminecraft.bot.ui.command.MenuSection;
 import ru.freedomminecraft.bot.ui.format.Emoji;
 import ru.freedomminecraft.bot.ui.format.Html;
+import ru.freedomminecraft.bot.ui.menu.MainMenu;
 import ru.freedomminecraft.bot.ui.reply.InlineButton;
 import ru.freedomminecraft.bot.ui.reply.InlineKeyboard;
 import ru.freedomminecraft.bot.ui.reply.Reply;
@@ -93,10 +95,10 @@ public class DeleteDataCommand implements Command, CallbackHandler {
         }
         if (YES.equals(payload)) {
             personalData.deleteAll(context.userId());
-            return CallbackResult.update(Reply.of(DELETED));
+            return CallbackResult.update(MainMenu.withBack(Reply.of(DELETED), MenuSection.MAIN));
         }
         if (NO.equals(payload)) {
-            return CallbackResult.update(Reply.of(KEPT));
+            return CallbackResult.update(MainMenu.withBackToCommand(Reply.of(KEPT), "mydata"));
         }
         return CallbackResult.notice(OUTDATED);
     }

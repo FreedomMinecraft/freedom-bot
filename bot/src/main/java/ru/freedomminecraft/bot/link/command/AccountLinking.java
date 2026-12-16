@@ -6,12 +6,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import ru.freedomminecraft.bot.ui.callback.CallbackContext;
-import ru.freedomminecraft.bot.ui.callback.CallbackHandler;
-import ru.freedomminecraft.bot.ui.callback.CallbackResult;
-import ru.freedomminecraft.bot.ui.dialog.Dialog;
-import ru.freedomminecraft.bot.ui.dialog.DialogSessions;
-import ru.freedomminecraft.bot.ui.format.Html;
 import ru.freedomminecraft.bot.link.AttemptLimiter;
 import ru.freedomminecraft.bot.link.LinkRequestHandler;
 import ru.freedomminecraft.bot.link.account.AccountLink;
@@ -19,12 +13,19 @@ import ru.freedomminecraft.bot.link.account.LinkRepository;
 import ru.freedomminecraft.bot.link.code.LinkCode;
 import ru.freedomminecraft.bot.link.code.LinkCodes;
 import ru.freedomminecraft.bot.link.code.PendingCode;
+import ru.freedomminecraft.bot.ui.callback.CallbackContext;
+import ru.freedomminecraft.bot.ui.callback.CallbackHandler;
+import ru.freedomminecraft.bot.ui.callback.CallbackResult;
+import ru.freedomminecraft.bot.ui.dialog.Dialog;
+import ru.freedomminecraft.bot.ui.dialog.DialogSessions;
+import ru.freedomminecraft.bot.ui.format.Emoji;
+import ru.freedomminecraft.bot.ui.format.Html;
+import ru.freedomminecraft.bot.ui.menu.MainMenu;
 import ru.freedomminecraft.bot.ui.reply.InlineButton;
 import ru.freedomminecraft.bot.ui.reply.InlineKeyboard;
 import ru.freedomminecraft.bot.ui.reply.MessageSender;
 import ru.freedomminecraft.bot.ui.reply.Reply;
 import ru.freedomminecraft.common.api.link.LinkResult;
-import ru.freedomminecraft.bot.ui.format.Emoji;
 
 /**
  * Вторая половина привязки: плагин прислал код, бот спрашивает владельца Telegram
@@ -128,7 +129,7 @@ public class AccountLinking implements CallbackHandler, LinkRequestHandler {
         String answer = parts[0];
         if (answer.equals(NO)) {
             dialogs.finish(userId);
-            return CallbackResult.update(Reply.of(DECLINED));
+            return CallbackResult.update(MainMenu.withBackToCommand(Reply.of(DECLINED), "me"));
         }
         if (!answer.equals(YES)) {
             return CallbackResult.notice(OUTDATED);
@@ -137,14 +138,14 @@ public class AccountLinking implements CallbackHandler, LinkRequestHandler {
         dialogs.finish(userId);
         Instant now = clock.instant();
         if (!now.isBefore(waiting.deadline())) {
-            return CallbackResult.update(Reply.of(TIME_IS_OUT));
+            return CallbackResult.update(MainMenu.withBackToCommand(Reply.of(TIME_IS_OUT), "me"));
         }
         try {
             links.save(new AccountLink(userId, waiting.playerId(), waiting.nick(), now));
         } catch (IllegalStateException e) {
-            return CallbackResult.update(Reply.of(TAKEN));
+            return CallbackResult.update(MainMenu.withBackToCommand(Reply.of(TAKEN), "me"));
         }
-        return CallbackResult.update(Reply.of(linked(waiting.nick())));
+        return CallbackResult.update(MainMenu.withBackToCommand(Reply.of(linked(waiting.nick())), "me"));
     }
 
     static Reply question(UUID playerId, String nick) {

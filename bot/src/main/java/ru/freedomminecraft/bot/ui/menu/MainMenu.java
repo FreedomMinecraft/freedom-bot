@@ -112,20 +112,31 @@ public class MainMenu implements CallbackHandler{
         return result;
     }
 
-    private String sectionData(MenuSection section) {
-        return callbackData(SECTION + section.name());
+    private static String sectionData(MenuSection section) {
+        return PREFIX + SEPARATOR + SECTION + section.name();
     }
 
-    private InlineButton backTo(MenuSection section) {
+    private static InlineButton backTo(MenuSection section) {
         return new InlineButton(Emoji.BACK, BACK, sectionData(section));
     }
 
-    private Reply withBack(Reply answer, MenuSection section) {
+    public static Reply withBack(Reply answer, MenuSection section) {
+        return withBack(answer, backTo(section));
+    }
+
+    public static Reply withBackToCommand(Reply answer, String command) {
+        return withBack(answer, new InlineButton(Emoji.BACK, BACK, PREFIX + SEPARATOR + command));
+    }
+
+    private static Reply withBack(Reply answer, InlineButton back) {
         List<List<InlineButton>> rows = new ArrayList<>();
         if (answer.keyboard().isPresent()) {
             rows.addAll(answer.keyboard().get().rows());
         }
-        rows.add(List.of(backTo(section)));
+        if (rows.stream().flatMap(List::stream).anyMatch(button -> BACK.equals(button.text()))) {
+            return answer;
+        }
+        rows.add(List.of(back));
         return Reply.withKeyboard(answer.text(), new InlineKeyboard(rows));
     }
 }
