@@ -40,14 +40,14 @@ public class PersonalData {
 
     public String describe(long userId) {
         return Html.title(Emoji.BOOK, "МОИ ДАННЫЕ") + "\n\n"
-            + Html.BULLET + "Telegram id: " + Html.code(String.valueOf(userId)) + "\n"
-            + Html.BULLET + "Согласие на обработку: " + (consents.hasConsent(userId) ? "дано" : "не дано") + "\n"
-            + Html.BULLET + "Подписки: " + subscriptionsText(userId) + "\n"
-            + Html.BULLET + "Игровой аккаунт: " + linkText(userId) + "\n"
-            + Html.BULLET + "Подтверждённые IP: " + trustedIpsText(userId) + "\n\n"
+            + Html.line(Emoji.TELEGRAM, "Telegram ID: ") + Html.code(String.valueOf(userId)) + "\n"
+            + Html.field(Emoji.LOCK, "Согласие на обработку", consents.hasConsent(userId) ? "дано" : "не дано") + "\n"
+            + Html.line(Emoji.BELL, "Подписки: " + subscriptionsText(userId)) + "\n\n"
+            + Html.line(Emoji.GAMEPAD, "Игровой аккаунт: ") + linkText(userId) + "\n"
+            + Html.line(Emoji.GLOBE, "Подтверждённые IP: ") + trustedIpsText(userId) + "\n\n"
             + Html.subtitle(Emoji.SHIELD, "ПОСЛЕДНИЙ ЗАПРОС ВХОДА") + "\n\n"
             + login.describeAttempt(userId) + "\n\n"
-            + "Подробно: " + Html.link("политика обработки данных", ConsentCommand.POLICY_URL);
+            + Html.link("Политика обработки данных", ConsentCommand.POLICY_URL);
     }
 
     public void deleteAll(long userId) {
@@ -79,7 +79,8 @@ public class PersonalData {
         if (link.isEmpty()) {
             return "не привязан";
         }
-        return Html.bold(link.get().nick()) + " (UUID " + Html.code(link.get().playerId().toString()) + ")";
+        return Html.bold(link.get().nick()) + "\n"
+            + Html.line(Emoji.PLAYER, "UUID: ") + Html.code(link.get().playerId().toString());
     }
 
     private String trustedIpsText(long userId) {

@@ -21,6 +21,7 @@ import ru.freedomminecraft.bot.link.account.InMemoryLinkRepository;
 import ru.freedomminecraft.bot.link.code.LinkCodeGenerator;
 import ru.freedomminecraft.bot.link.code.LinkCodes;
 import ru.freedomminecraft.bot.privacy.PersonalData;
+import ru.freedomminecraft.bot.ui.format.Emoji;
 import ru.freedomminecraft.bot.ui.reply.Reply;
 import ru.freedomminecraft.bot.news.subscription.InMemorySubscriptionRepository;
 import ru.freedomminecraft.bot.login.InMemoryTrustedIpRepository;
@@ -78,7 +79,10 @@ public class MyDataCommandTest {
     void hasDeleteButton() {
         Reply reply = command.execute(new CommandContext(TestContext.USER_ID, TestContext.USER_ID, ""));
 
-        assertEquals(DeleteDataCommand.askButton(), reply.keyboard().orElseThrow().rows().get(0).get(0));
+        var button = reply.keyboard().orElseThrow().rows().getFirst().getFirst();
+        assertEquals("deletedata:ask", button.callbackData());
+        assertEquals("Удалить мои данные", button.text());
+        assertEquals(Emoji.TRASH, button.emoji().orElseThrow());
     }
 
     @Test
@@ -113,7 +117,7 @@ public class MyDataCommandTest {
 
         Reply reply = command.execute(new CommandContext(-100L, TestContext.USER_ID, ""));
 
-        assertEquals("Откройте /mydata в личном чате с ботом.", reply.text());
+        assertEquals(Emoji.LOCK.html() + " • Откройте /mydata в личном чате с ботом.", reply.text());
         assertTrue(reply.keyboard().isEmpty());
     }
 }

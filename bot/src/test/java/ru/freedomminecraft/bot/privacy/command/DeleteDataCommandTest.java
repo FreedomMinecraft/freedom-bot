@@ -25,6 +25,7 @@ import ru.freedomminecraft.bot.link.code.LinkCodeGenerator;
 import ru.freedomminecraft.bot.link.code.LinkCodes;
 import ru.freedomminecraft.bot.link.account.LinkRepository;
 import ru.freedomminecraft.bot.privacy.PersonalData;
+import ru.freedomminecraft.bot.ui.format.Emoji;
 import ru.freedomminecraft.bot.ui.reply.InlineButton;
 import ru.freedomminecraft.bot.ui.reply.Reply;
 import ru.freedomminecraft.bot.news.subscription.InMemorySubscriptionRepository;
@@ -96,6 +97,25 @@ public class DeleteDataCommandTest {
     }
 
     @Test
+    void confirmationWarnsAboutIrreversibleDeletion() {
+        Reply reply = press("ask").update().orElseThrow();
+        var buttons = reply.keyboard().orElseThrow().rows().getFirst();
+
+        assertTrue(reply.text().contains("<blockquote>Восстановить эти данные нельзя."));
+        assertEquals("Удалить данные", buttons.getFirst().text());
+        assertEquals(Emoji.TRASH, buttons.getFirst().emoji().orElseThrow());
+        assertEquals("Отмена", buttons.getLast().text());
+        assertEquals(Emoji.CROSS, buttons.getLast().emoji().orElseThrow());
+    }
+
+    @Test
+    void resultRemovesConfirmationButtons() {
+        assertTrue(press("no").update().orElseThrow().keyboard().isEmpty());
+        press("ask");
+        assertTrue(press("yes").update().orElseThrow().keyboard().isEmpty());
+    }
+
+    @Test
     void commandItselfDeletesNothing() {
         command.execute(new CommandContext(USER, USER, ""));
 
@@ -156,7 +176,7 @@ public class DeleteDataCommandTest {
     void groupChatCannotDeleteData() {
         Reply reply = command.execute(new CommandContext(-100L, USER, ""));
 
-        assertEquals("Откройте /deletedata в личном чате с ботом.", reply.text());
+        assertEquals(Emoji.LOCK.html() + " • Откройте /deletedata в личном чате с ботом.", reply.text());
         assertFalse(trustedIps.findByUser(USER).isEmpty());
     }
 

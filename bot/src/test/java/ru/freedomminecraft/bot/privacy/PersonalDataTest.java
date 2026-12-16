@@ -83,18 +83,27 @@ public class PersonalDataTest {
 
         String text = personalData.describe(USER);
 
-        assertTrue(text.contains("200"));
-        assertTrue(text.contains("Согласие на обработку: дано"));
+        assertTrue(text.contains("Telegram ID: <code>200</code>"));
+        assertTrue(text.contains("Согласие на обработку: <b>дано</b>"));
         assertTrue(text.contains("#ивент"));
-        assertTrue(text.contains("Steve"));
-        assertTrue(text.contains(STEVE.toString()));
+        assertTrue(text.contains("<b>Steve</b>"));
+        assertTrue(text.contains("UUID: <code>" + STEVE + "</code>"));
+    }
+
+    @Test
+    void showsLatestLoginAndPrivacyPolicy() {
+        String text = personalData.describe(USER);
+
+        assertTrue(text.contains("<b>ПОСЛЕДНИЙ ЗАПРОС ВХОДА</b>"));
+        assertTrue(text.contains("Запросов на вход пока нет."));
+        assertTrue(text.contains("Политика обработки данных</a>"));
     }
 
     @Test
     void describeNewUser() {
         String text = personalData.describe(USER);
 
-        assertTrue(text.contains("Согласие на обработку: не дано"));
+        assertTrue(text.contains("Согласие на обработку: <b>не дано</b>"));
         assertTrue(text.contains("Подписки: нет"));
         assertTrue(text.contains("Игровой аккаунт: не привязан"));
     }
@@ -163,7 +172,7 @@ public class PersonalDataTest {
         String text = personalData.describe(USER);
 
         assertTrue(text.contains("Подтверждённые IP"));
-        assertTrue(text.contains("192.0.2.10"));
+        assertTrue(text.contains("<code>192.0.2.10</code>"));
         assertFalse(text.contains("192.0.2.20"));
     }
 

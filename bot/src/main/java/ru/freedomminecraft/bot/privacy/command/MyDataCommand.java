@@ -8,6 +8,7 @@ import ru.freedomminecraft.bot.ui.command.CommandContext;
 import ru.freedomminecraft.bot.ui.command.CommandGroup;
 import ru.freedomminecraft.bot.ui.command.MenuSection;
 import ru.freedomminecraft.bot.ui.format.Emoji;
+import ru.freedomminecraft.bot.ui.format.Html;
 import ru.freedomminecraft.bot.privacy.PersonalData;
 import ru.freedomminecraft.bot.ui.reply.InlineKeyboard;
 import ru.freedomminecraft.bot.ui.reply.Reply;
@@ -51,8 +52,8 @@ public class MyDataCommand implements Command {
 
     @Override
     public Reply execute(CommandContext context) {
-        if (context.chatId() != context.userId()){
-            return Reply.of("Откройте /mydata в личном чате с ботом.");
+        if (context.chatId() != context.userId()) {
+            return Reply.of(Html.line(Emoji.LOCK, "Откройте /mydata в личном чате с ботом."));
         }
         InlineKeyboard keyboard = new InlineKeyboard(List.of(List.of(DeleteDataCommand.askButton())));
         return Reply.withKeyboard(personalData.describe(context.userId()), keyboard);
