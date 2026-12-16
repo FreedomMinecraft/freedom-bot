@@ -44,8 +44,9 @@ public class PersonalData {
             + Html.BULLET + "Согласие на обработку: " + (consents.hasConsent(userId) ? "дано" : "не дано") + "\n"
             + Html.BULLET + "Подписки: " + subscriptionsText(userId) + "\n"
             + Html.BULLET + "Игровой аккаунт: " + linkText(userId) + "\n"
-            + Html.BULLET + "Подтверждённые IP: " + trustedIpsText(userId) + "\n"
-            + Html.BULLET + "Последний запрос входа: " + login.describeAttempt(userId) + "\n\n"
+            + Html.BULLET + "Подтверждённые IP: " + trustedIpsText(userId) + "\n\n"
+            + Html.subtitle(Emoji.SHIELD, "ПОСЛЕДНИЙ ЗАПРОС ВХОДА") + "\n\n"
+            + login.describeAttempt(userId) + "\n\n"
             + "Подробно: " + Html.link("политика обработки данных", ConsentCommand.POLICY_URL);
     }
 

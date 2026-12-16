@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import ru.freedomminecraft.bot.ui.callback.CallbackContext;
 import ru.freedomminecraft.bot.link.account.*;
 import ru.freedomminecraft.bot.privacy.InMemoryConsentRepository;
+import ru.freedomminecraft.bot.ui.format.Emoji;
 import ru.freedomminecraft.bot.ui.reply.Reply;
 import ru.freedomminecraft.bot.testutil.MutableClock;
 import ru.freedomminecraft.common.api.login.LoginResult;
@@ -196,4 +197,92 @@ class LoginConfirmationTest {
         assertTrue(ips.findByUser(USER).isEmpty());
     }
 
+    @Test
+    void loginQuestionHasFormattedDetails() {
+        login.request(PLAYER, IP);
+        String text = messages.getLast().text();
+        assertTrue(text.contains("ПОДТВЕРЖДЕНИЕ ВХОДА"));
+        assertTrue(text.contains(Emoji.SHIELD.html()));
+        assertTrue(text.contains("<b>Steve</b>"));
+        assertTrue(text.contains("<code>" + IP + "</code>"));
+        assertTrue(text.contains(LoginAttempt.LIFETIME.toMinutes() + " мин."));
+        assertTrue(text.contains("<blockquote>"));
+    }
+
+    @Test
+    void loginQuestionHasPremiumButtons() {
+        login.request(PLAYER, IP);
+        var buttons = messages.getLast().keyboard().orElseThrow().rows().getFirst();
+        assertEquals(2, buttons.size());
+        assertEquals("Это я", buttons.getFirst().text());
+        assertEquals("Не я", buttons.getLast().text());
+        assertEquals(Emoji.CHECK, buttons.getFirst().emoji().orElseThrow());
+        assertEquals(Emoji.CROSS, buttons.getLast().emoji().orElseThrow());
+    }
+
+    @Test
+    void confirmedLoginHasFormattedReply() {
+        login.request(PLAYER, IP);
+        var result = login.handle(new CallbackContext(USER, USER, 300, button(0)));
+        Reply reply = result.update().orElseThrow();
+        assertTrue(reply.text().contains("ВХОД ПОДТВЕРЖДЁН"));
+        assertTrue(reply.text().contains(Emoji.CHECK.html()));
+        assertTrue(reply.text().contains("<code>" + IP + "</code>"));
+        assertTrue(reply.keyboard().isEmpty());
+    }
+
+    @Test
+    void deniedLoginHasFormattedReply() {
+        login.request(PLAYER, IP);
+        var result = login.handle(new CallbackContext(USER, USER, 300, button(1)));
+        Reply reply = result.update().orElseThrow();
+        assertTrue(reply.text().contains("ВХОД ОТКЛОНЁН"));
+        assertTrue(reply.text().contains(Emoji.CROSS.html()));
+        assertTrue(reply.text().contains("/admins"));
+        assertTrue(reply.text().contains("<blockquote>"));
+        assertTrue(reply.keyboard().isEmpty());
+    }
+
+    @Test
+    void describesMissingAttempt() {
+        assertEquals("<i>Запросов на вход пока нет.</i>", login.describeAttempt(USER));
+    }
+
+    @Test
+    void describesPendingAttemptInMoscowTime() {
+        login.request(PLAYER, IP);
+        String text = login.describeAttempt(USER);
+        assertTrue(text.contains("Ожидает подтверждения"));
+        assertTrue(text.contains("10.12.2026 03:00:00 МСК"));
+        assertTrue(text.contains(Emoji.TIMER.html()));
+        assertTrue(text.contains("<code>" + IP + "</code>"));
+        assertTrue(text.contains(attempts.findByPlayer(PLAYER).orElseThrow().requestId().toString()));
+    }
+
+    @Test
+    void describesConfirmedAttempt() {
+        login.request(PLAYER, IP);
+        press(USER, button(0));
+        String text = login.describeAttempt(USER);
+        assertTrue(text.contains("Подтверждён"));
+        assertTrue(text.contains(Emoji.CHECK.html()));
+    }
+
+    @Test
+    void describesDeniedAttempt() {
+        login.request(PLAYER, IP);
+        press(USER, button(1));
+        String text = login.describeAttempt(USER);
+        assertTrue(text.contains("Отклонён"));
+        assertTrue(text.contains(Emoji.CROSS.html()));
+    }
+
+    @Test
+    void describesExpiredAttempt() {
+        login.request(PLAYER, IP);
+        clock.advance(LoginAttempt.LIFETIME);
+        String text = login.describeAttempt(USER);
+        assertTrue(text.contains("Запрос недействителен"));
+        assertTrue(text.contains(Emoji.WARNING.html()));
+    }
 }
