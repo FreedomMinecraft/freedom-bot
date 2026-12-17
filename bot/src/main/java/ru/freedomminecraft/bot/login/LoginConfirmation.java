@@ -2,9 +2,12 @@ package ru.freedomminecraft.bot.login;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.UUID;
 
+import ru.freedomminecraft.bot.ui.format.Emoji;
 import ru.freedomminecraft.bot.ui.format.Html;
 import ru.freedomminecraft.bot.link.account.*;
 import ru.freedomminecraft.bot.privacy.ConsentRepository;
@@ -20,6 +23,10 @@ import ru.freedomminecraft.common.api.login.status.LoginStatus;
 import ru.freedomminecraft.common.api.login.LoginResponse;
 
 public class LoginConfirmation implements CallbackHandler {
+    private static final String OUTDATED = "Запрос входа больше не действует.";
+    private static final DateTimeFormatter DATE_TIME =
+        DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss").withZone(ZoneId.of("Europe/Moscow"));
+
     private final LinkRepository links;
     private final ConsentRepository consents;
     private final TrustedIpRepository trustedIps;
@@ -113,53 +120,87 @@ public class LoginConfirmation implements CallbackHandler {
     }
 
     private Reply question(LoginAttempt a, String nick) {
-        InlineButton yes = new InlineButton("Это я", callbackData("yes:" + a.requestId()));
-        InlineButton no = new InlineButton("Не я", callbackData("no:" + a.requestId()));
-        return Reply.withKeyboard(
-            "Вход на сервер в аккаунт " + Html.bold(nick) + " с нового IP "
-                + Html.code(a.ip()) + ". Это вы? У вас 2 минуты.",
-            new InlineKeyboard(List.of(List.of(yes, no))));
+        InlineButton yes = new InlineButton(Emoji.CHECK, "Это я", callbackData("yes:" + a.requestId()));
+        InlineButton no = new InlineButton(Emoji.CROSS, "Не я", callbackData("no:" + a.requestId()));
+
+        String text = Html.title(Emoji.SHIELD, "ПОДТВЕРЖДЕНИЕ ВХОДА") + "\n\n"
+            + Html.line(Emoji.WARNING, "Попытка входа с нового IP-адреса.") + "\n\n"
+            + Html.field(Emoji.PLAYER, "Никнейм", nick) + "\n"
+            + requestDetails(a) + "\n"
+            + Html.field(Emoji.TIMER, "Время на подтверждение", LoginAttempt.LIFETIME.toMinutes() + " мин.")
+            + "\n\n" + Html.quote("Если вы сейчас не заходите на сервер, нажмите «Не я» и смените пароль.");
+
+        return Reply.withKeyboard(text, new InlineKeyboard(List.of(List.of(yes, no))));
+    }
+
+    private static String requestDetails(LoginAttempt a) {
+        return Html.line(Emoji.GLOBE, "IP-адрес: ") + Html.code(a.ip()) + "\n"
+            + Html.field(Emoji.CALENDAR, "Время запроса", DATE_TIME.format(a.createdAt()) + " МСК");
+    }
+
+    private static String confirmed(LoginAttempt a) {
+        return Html.title(Emoji.CHECK, "ВХОД ПОДТВЕРЖДЁН") + "\n\n"
+            + requestDetails(a) + "\n\n"
+            + Html.line(Emoji.SHIELD, "IP-адрес добавлен в список доверенных.") + "\n\n"
+            + Html.italic("При следующем входе с этого IP-адреса подтверждение не потребуется.");
+    }
+
+    private static String denied(LoginAttempt a) {
+        return Html.title(Emoji.CROSS, "ВХОД ОТКЛОНЁН") + "\n\n"
+            + requestDetails(a) + "\n\n"
+            + Html.subtitle(Emoji.WARNING, "БЕЗОПАСНОСТЬ АККАУНТА") + "\n\n"
+            + Html.quote("Если вы не пытались войти в аккаунт, смените пароль на сервере.") + "\n\n"
+            + Html.line(Emoji.SOS, "Обратиться в поддержку — /admins");
     }
 
     @Override
     public synchronized CallbackResult handle(CallbackContext context) {
         if (context.chatId() != context.userId()) {
-            return CallbackResult.notice("Запрос устарел.");
+            return CallbackResult.notice(OUTDATED);
         }
         String[] parts = context.payload().split(":", 2);
         if (parts.length != 2 || !(parts[0].equals("yes") || parts[0].equals("no"))) {
-            return CallbackResult.notice("Запрос устарел.");
+            return CallbackResult.notice(OUTDATED);
         }
         UUID requestId;
         try {
             requestId = UUID.fromString(parts[1]);
         } catch (IllegalArgumentException e) {
-            return CallbackResult.notice("Запрос устарел.");
+            return CallbackResult.notice(OUTDATED);
         }
         LoginAttempt a = attempts.findByRequest(requestId).orElse(null);
         if (a == null || a.userId() != context.userId() || !stillLinked(a)) {
-            return CallbackResult.notice("Запрос устарел.");
+            return CallbackResult.notice(OUTDATED);
         }
         if (status(a.playerId()) != LoginStatus.PENDING) {
-            return CallbackResult.notice("Запрос устарел.");
+            return CallbackResult.notice(OUTDATED);
         }
         if (parts[0].equals("no")) {
             attempts.save(a.withStatus(LoginStatus.DENIED));
-            return CallbackResult.update(Reply.of(
-                "Вход отклонён. Если это были не вы, смените пароль на сервере."));
+            return CallbackResult.update(Reply.of(denied(a)));
         }
         trustedIps.remember(a.userId(), a.playerId(), a.ip());
         attempts.save(a.withStatus(LoginStatus.CONFIRMED));
-        return CallbackResult.update(Reply.of("Вход подтверждён, IP запомнен."));
+        return CallbackResult.update(Reply.of(confirmed(a)));
     }
 
     public synchronized String describeAttempt(long userId) {
         return links.findByUser(userId)
             .flatMap(link -> attempts.findByPlayer(link.playerId()))
             .filter(a -> a.userId() == userId)
-            .map(a -> Html.code(a.ip()) + " — " + a.statusAt(clock.instant())
-                + ", " + a.createdAt() + ", ID " + Html.code(a.requestId().toString()))
-            .orElse("нет");
+            .map(this::attemptInfo)
+            .orElseGet(() -> Html.italic("Запросов на вход пока нет."));
+    }
+
+    private String attemptInfo(LoginAttempt a) {
+        String status = switch (a.statusAt(clock.instant())) {
+            case PENDING -> Html.field(Emoji.TIMER, "Статус", "Ожидает подтверждения");
+            case CONFIRMED -> Html.field(Emoji.CHECK, "Статус", "Подтверждён");
+            case DENIED -> Html.field(Emoji.CROSS, "Статус", "Отклонён");
+            case EXPIRED -> Html.field(Emoji.WARNING, "Статус", "Запрос недействителен");
+        };
+        return status + "\n" + requestDetails(a) + "\n"
+            + Html.line(Emoji.KEY, "ID запроса: ") + Html.code(a.requestId().toString());
     }
 
     public synchronized boolean unlink(long userId) {

@@ -10,6 +10,7 @@ import ru.freedomminecraft.bot.ui.command.TestContext;
 import ru.freedomminecraft.bot.ui.dialog.DialogSessions;
 import ru.freedomminecraft.bot.testutil.RecordingDialog;
 import ru.freedomminecraft.bot.ui.reply.Reply;
+import ru.freedomminecraft.bot.ui.format.Emoji;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -67,5 +68,13 @@ class CancelCommandTest {
     @Test
     void buttonLeadsToThisHandler() {
         assertTrue(CancelCommand.cancelButton().callbackData().startsWith(cancel.prefix() + CallbackHandler.SEPARATOR));
+    }
+
+    @Test
+    void cancelButtonHasPremiumEmoji() {
+        var button = CancelCommand.cancelButton();
+
+        assertEquals(Emoji.CROSS, button.emoji().orElseThrow());
+        assertEquals("Отмена", button.text());
     }
 }

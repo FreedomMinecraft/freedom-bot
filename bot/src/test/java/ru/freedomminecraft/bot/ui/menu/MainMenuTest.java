@@ -22,6 +22,7 @@ import ru.freedomminecraft.bot.ui.reply.Reply;
 import ru.freedomminecraft.bot.news.subscription.InMemorySubscriptionRepository;
 import ru.freedomminecraft.bot.news.command.SubscriptionMenu;
 import ru.freedomminecraft.bot.ui.menu.MainMenu;
+import ru.freedomminecraft.bot.ui.format.Emoji;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -267,5 +268,62 @@ public class MainMenuTest {
         CallbackResult result = press("section.NOPE");
 
         assertEquals(MainMenu.OUTDATED, result.notice().orElseThrow());
+    }
+
+    @Test
+    void sectionButtonHasPremiumEmoji() {
+        registry.register(commandWithButton("fly", "Полететь", MenuSection.GUIDE));
+
+        InlineButton button = buttons().getFirst();
+
+        assertEquals("Путеводитель", button.text());
+        assertEquals(Emoji.BOOK, button.emoji().orElseThrow());
+    }
+
+    @Test
+    void commandButtonHasPremiumEmoji() {
+        SubscriptionMenu subscriptions =
+            new SubscriptionMenu(new InMemorySubscriptionRepository());
+
+        registry.register(new SubscribeCommand(subscriptions));
+
+        InlineButton button = buttons().getFirst();
+
+        assertEquals("Подписки", button.text());
+        assertEquals(Emoji.BELL, button.emoji().orElseThrow());
+        assertEquals("menu:subscribe", button.callbackData());
+    }
+
+    @Test
+    void commandWithoutEmojiStillAppearsInMenu() {
+        registry.register(commandWithButton("fly", "Полететь"));
+
+        InlineButton button = buttons().getFirst();
+
+        assertEquals("Полететь", button.text());
+        assertTrue(button.emoji().isEmpty());
+    }
+
+    @Test
+    void backButtonHasPremiumEmoji() {
+        registry.register(commandWithButton("fly", "Полететь", MenuSection.GUIDE));
+
+        InlineButton back = lastButton(press("section.GUIDE"));
+
+        assertEquals("Назад", back.text());
+        assertEquals(Emoji.BACK, back.emoji().orElseThrow());
+        assertEquals("menu:section.MAIN", back.callbackData());
+    }
+
+    @Test
+    void accountSectionHasOwnDescription() {
+        registry.register(commandWithButton("profile", "Профиль", MenuSection.ACCOUNT));
+
+        CallbackResult result = press("section.ACCOUNT");
+
+        String text = result.update().orElseThrow().text();
+
+        assertTrue(text.contains("МОЙ АККАУНТ"));
+        assertTrue(text.contains("персональными данными"));
     }
 }

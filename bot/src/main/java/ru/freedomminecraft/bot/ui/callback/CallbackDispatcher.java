@@ -9,8 +9,8 @@ import org.slf4j.LoggerFactory;
 public class CallbackDispatcher {
     private static final Logger log = LoggerFactory.getLogger(CallbackDispatcher.class);
 
-    static final String OUTDATED = "Кнопка устарела. Вызовите команду ещё раз.";
-    static final String FAILED = "Не получилось. Попробуйте чуть позже.";
+    static final String OUTDATED = "Кнопка устарела. Откройте /menu ещё раз.";
+    static final String FAILED = "Не удалось выполнить действие. Попробуйте позже.";
 
     private final Map<String, CallbackHandler> handlers = new HashMap<>();
 

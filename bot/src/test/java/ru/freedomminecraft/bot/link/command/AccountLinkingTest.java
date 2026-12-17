@@ -25,6 +25,7 @@ import ru.freedomminecraft.bot.link.code.LinkCodes;
 import ru.freedomminecraft.bot.ui.reply.InlineButton;
 import ru.freedomminecraft.bot.ui.reply.Reply;
 import ru.freedomminecraft.common.api.link.LinkResult;
+import ru.freedomminecraft.bot.ui.format.Emoji;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -182,6 +183,24 @@ class AccountLinkingTest {
     }
 
     @Test
+    void groupCannotDisplayOrAnswerPrivateConfirmation() {
+        linking.request(codes.issue(ALICE).code(), STEVE, "Steve");
+        var waiting = dialogs.current(ALICE).orElseThrow();
+        Reply reply = waiting.onText(new CommandContext(-100, ALICE, "привет"));
+
+        assertTrue(reply.keyboard().isEmpty());
+        assertTrue(reply.text().contains(LinkCommand.PRIVATE_ONLY));
+        for (int index = 0; index < 2; index++) {
+            var result = linking.handle(new CallbackContext(-100, ALICE, 300, buttonData(index)));
+            assertEquals(CallbackResult.notice(LinkCommand.PRIVATE_ONLY), result);
+            assertEquals(waiting, dialogs.current(ALICE).orElseThrow());
+            assertTrue(links.findByUser(ALICE).isEmpty());
+        }
+        press(ALICE, buttonData(0));
+        assertEquals(STEVE, links.findByUser(ALICE).orElseThrow().playerId());
+    }
+
+    @Test
     void textWhileWaitingRepeatsQuestion() {
         linking.request(codes.issue(ALICE).code(), STEVE, "Steve");
 
@@ -220,5 +239,24 @@ class AccountLinkingTest {
         }
 
         assertEquals(LinkResult.CONFIRM_SENT, linking.request(codes.issue(ALICE).code(), ALEX, "Alex"));
+    }
+
+    @Test
+    void confirmationHasPremiumButtons() {
+        Reply reply = AccountLinking.question(STEVE, "Steve");
+        var buttons = reply.keyboard().orElseThrow().rows().getFirst();
+
+        assertEquals(Emoji.CHECK, buttons.getFirst().emoji().orElseThrow());
+        assertEquals(Emoji.CROSS, buttons.getLast().emoji().orElseThrow());
+        assertEquals("Привязать", buttons.getFirst().text());
+        assertEquals("Отклонить", buttons.getLast().text());
+    }
+
+    @Test
+    void confirmationEscapesNickname() {
+        Reply reply = AccountLinking.question(STEVE, "<Steve>");
+
+        assertTrue(reply.text().contains("<b>&lt;Steve&gt;</b>"));
+        assertTrue(reply.text().contains("<blockquote>"));
     }
 }

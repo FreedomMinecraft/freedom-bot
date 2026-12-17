@@ -24,11 +24,16 @@ public class MediaCommand extends StaffCommand {
     @Override
     protected String header() {
         return Html.title(Emoji.TV, "МЕДИА FREEDOM") + "\n\n"
-            + "Стримы и ролики про сервер — заходите и поддержите ребят!";
+            + Html.italic("Смотрите стримы и видео о жизни сервера на каналах наших игроков.");
     }
 
     @Override
     public Optional<String> button() {
-        return Optional.of(Emoji.TV.plain() + " Медиа");
+        return Optional.of("Медиа");
+    }
+
+    @Override
+    public Optional<Emoji> buttonEmoji() {
+        return Optional.of(Emoji.TV);
     }
 }

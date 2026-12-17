@@ -20,6 +20,7 @@ import ru.freedomminecraft.bot.login.LoginConfirmation;
 import ru.freedomminecraft.bot.login.InMemoryLoginAttemptRepository;
 import ru.freedomminecraft.bot.login.InMemoryTrustedIpRepository;
 import ru.freedomminecraft.bot.privacy.InMemoryConsentRepository;
+import ru.freedomminecraft.bot.ui.format.Emoji;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -66,7 +67,10 @@ class MeCommandTest {
         Reply reply = me.execute(TestContext.of(""));
 
         assertEquals(MeCommand.NOT_LINKED, reply.text());
-        assertTrue(reply.keyboard().isEmpty());
+        var rows = reply.keyboard().orElseThrow().rows();
+        assertEquals(2, rows.size());
+        assertEquals(new InlineButton(Emoji.LINK, "Привязать аккаунт", "bind:start"), rows.getFirst().getFirst());
+        assertEquals("menu:section.ACCOUNT", rows.getLast().getFirst().callbackData());
     }
 
     @Test
@@ -79,6 +83,11 @@ class MeCommandTest {
         assertTrue(reply.text().contains("08.12.2026"), "дата по Москве, а не по UTC");
         InlineButton button = reply.keyboard().orElseThrow().rows().getFirst().getFirst();
         assertEquals("me:unlink", button.callbackData());
+        assertEquals(Emoji.LINK, button.emoji().orElseThrow());
+        assertEquals("Отвязать аккаунт", button.text());
+        assertTrue(reply.text().contains(Emoji.PLAYER.html()));
+        assertTrue(reply.text().contains(Emoji.CALENDAR.html()));
+        assertTrue(reply.text().contains("<b>Steve</b>"));
     }
 
     @Test
@@ -98,6 +107,8 @@ class MeCommandTest {
         CallbackResult result = press(USER, MeCommand.YES);
 
         assertEquals(MeCommand.UNLINKED, textAfter(result));
+        assertEquals("bind:start", result.update().orElseThrow().keyboard().orElseThrow()
+            .rows().getFirst().getFirst().callbackData());
         assertTrue(links.findByUser(USER).isEmpty());
         assertTrue(links.findByPlayer(STEVE).isEmpty());
     }
@@ -117,6 +128,7 @@ class MeCommandTest {
         CallbackResult result = press(USER, MeCommand.NO);
 
         assertEquals(MeCommand.profile(link), textAfter(result));
+        assertEquals(me.execute(TestContext.of("")), result.update().orElseThrow());
         assertTrue(links.findByUser(USER).isPresent());
     }
 
@@ -143,5 +155,17 @@ class MeCommandTest {
         links.save(new AccountLink(USER, STEVE, "Steve", LINKED_AT));
 
         assertEquals(STEVE, links.findByUser(USER).orElseThrow().playerId());
+    }
+
+    @Test
+    void unlinkConfirmationHasPremiumButtons() {
+        links.save(link);
+
+        Reply reply = press(USER, MeCommand.ASK).update().orElseThrow();
+        var buttons = reply.keyboard().orElseThrow().rows().getFirst();
+
+        assertEquals(Emoji.CHECK, buttons.getFirst().emoji().orElseThrow());
+        assertEquals(Emoji.CROSS, buttons.getLast().emoji().orElseThrow());
+        assertTrue(reply.text().contains("<blockquote>"));
     }
 }

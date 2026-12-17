@@ -9,6 +9,7 @@ import ru.freedomminecraft.bot.ui.reply.Reply;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 public class StartCommandTest {
     private final StartCommand start = new StartCommand(new MainMenu(new CommandRegistry()));
@@ -61,5 +62,15 @@ public class StartCommandTest {
         Reply reply = startWithMenu.execute(TestContext.of(""));
 
         assertEquals("menu:about", reply.keyboard().orElseThrow().rows().get(0).get(0).callbackData());
+    }
+
+    @Test
+    void describesAvailableFeatures() {
+        String answer = start.execute(TestContext.of("")).text();
+
+        assertTrue(answer.contains("расы"));
+        assertTrue(answer.contains("игровой аккаунт"));
+        assertTrue(answer.contains("розыгрышей"));
+        assertFalse(answer.contains("скоро"));
     }
 }

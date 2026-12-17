@@ -139,4 +139,11 @@ public class CallbackDispatcherTest {
 
         assertEquals("GIVEAWAY", recording.received.payload());
     }
+    @Test
+    void systemNoticesArePlainText() {
+        assertEquals("Кнопка устарела. Откройте /menu ещё раз.",
+            dispatcher.dispatch(CHAT_ID, USER_ID, MESSAGE_ID, "old:x").notice().orElseThrow());
+        assertEquals("Не удалось выполнить действие. Попробуйте позже.",
+            dispatcher.dispatch(CHAT_ID, USER_ID, MESSAGE_ID, "broken:x").notice().orElseThrow());
+    }
 }

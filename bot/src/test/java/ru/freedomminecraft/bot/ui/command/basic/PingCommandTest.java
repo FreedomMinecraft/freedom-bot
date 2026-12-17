@@ -2,6 +2,7 @@ package ru.freedomminecraft.bot.ui.command.basic;
 
 import org.junit.jupiter.api.Test;
 import ru.freedomminecraft.bot.ui.command.TestContext;
+import ru.freedomminecraft.bot.ui.format.Emoji;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -15,12 +16,20 @@ public class PingCommandTest {
     }
 
     @Test
-    void answersPong(){
-        assertEquals("pong", ping.execute(TestContext.of("")).text());
+    void answersPong() {
+        String answer = ping.execute(TestContext.of("")).text();
+
+        assertEquals(
+            Emoji.CHECK.html() + " • <b>Pong! Бот на связи.</b>",
+            answer
+        );
     }
 
     @Test
     void ignoresArgument() {
-        assertEquals("pong", ping.execute(TestContext.of("123")).text());
+        assertEquals(
+            ping.execute(TestContext.of("")).text(),
+            ping.execute(TestContext.of("123")).text()
+        );
     }
 }

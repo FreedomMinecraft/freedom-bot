@@ -3,14 +3,16 @@ package ru.freedomminecraft.bot.ui.command.basic;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
 import ru.freedomminecraft.bot.ui.command.CommandGroup;
 import ru.freedomminecraft.bot.ui.command.CommandRegistry;
+import ru.freedomminecraft.bot.ui.command.SystemMessages;
 import ru.freedomminecraft.bot.ui.command.TestContext;
 import ru.freedomminecraft.bot.ui.menu.MainMenu;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class HelpCommandTest {
     private CommandRegistry registry;
@@ -51,7 +53,8 @@ public class HelpCommandTest {
 
         String answer = help.execute(TestContext.of("ping")).text();
 
-        assertEquals("/ping — Проверить, что бот на связи", answer);
+        assertTrue(answer.contains("СПРАВКА ПО КОМАНДЕ"));
+        assertTrue(answer.contains("/ping — Проверить, что бот на связи"));
     }
 
     @Test
@@ -65,7 +68,7 @@ public class HelpCommandTest {
     void reportsUnknownCommand(){
         String answer = help.execute(TestContext.of("fly")).text();
 
-        assertTrue(answer.contains("Нет команды «fly»"));
+        assertTrue(answer.contains("<b>/fly</b>"));
     }
 
     @Test
@@ -124,6 +127,32 @@ public class HelpCommandTest {
     void escapesUnknownCommandName() {
         String answer = help.execute(TestContext.of("<b>")).text();
 
-        assertTrue(answer.contains("Нет команды «&lt;b&gt;»"));
+        assertTrue(answer.contains("<b>/&lt;b&gt;</b>"));
+    }
+
+    @Test
+    void showsGroupTitles() {
+        registry.register(new PingCommand());
+
+        String answer = help.execute(TestContext.of("")).text();
+
+        assertTrue(answer.contains("ОСНОВНЫЕ КОМАНДЫ"));
+        assertTrue(answer.contains("ДРУГИЕ КОМАНДЫ"));
+        assertFalse(answer.contains("ПУТЕВОДИТЕЛЬ"));
+    }
+
+    @Test
+    void showsUsageHintInQuote() {
+        String answer = help.execute(TestContext.of("")).text();
+
+        assertTrue(answer.contains("<blockquote>"));
+        assertTrue(answer.contains("/help link"));
+        assertTrue(answer.contains("</blockquote>"));
+    }
+    @Test
+    void unknownCommandMatchesDispatcherAndKeepsInputOnOneLine() {
+        assertEquals(SystemMessages.unknownCommand("a & b"),
+            help.execute(TestContext.of("/a\n& b")));
+        assertTrue(help.execute(TestContext.of("/a\n& b")).text().contains("<b>/a &amp; b</b>"));
     }
 }

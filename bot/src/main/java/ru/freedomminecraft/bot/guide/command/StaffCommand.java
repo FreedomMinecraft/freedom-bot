@@ -1,12 +1,12 @@
 package ru.freedomminecraft.bot.guide.command;
 
 import java.util.List;
-import java.util.StringJoiner;
 
 import ru.freedomminecraft.bot.ui.command.Command;
 import ru.freedomminecraft.bot.ui.command.CommandContext;
 import ru.freedomminecraft.bot.ui.command.CommandGroup;
 import ru.freedomminecraft.bot.ui.command.MenuSection;
+import ru.freedomminecraft.bot.ui.format.Emoji;
 import ru.freedomminecraft.bot.ui.format.Html;
 import ru.freedomminecraft.bot.guide.serverinfo.Link;
 import ru.freedomminecraft.bot.guide.serverinfo.StaffGroup;
@@ -45,30 +45,29 @@ public abstract class StaffCommand implements Command {
 
     @Override
     public final Reply execute(CommandContext context) {
-        StringBuilder text = new StringBuilder(header()).append("\n\n");
-        if (groups.isEmpty()) {
-            text.append("Список пока пуст.\n");
-        }
+        StringBuilder text = new StringBuilder(header());
+        boolean hasMembers = false;
         for (StaffGroup group : groups) {
-            text.append(Html.bold(group.title())).append("\n");
-            for (TeamMember member : group.members()) {
-                text.append(Html.BULLET).append(Html.escape(member.nickname()));
-                if (!member.links().isEmpty()) {
-                    text.append(" — ").append(links(member.links()));
-                }
-                text.append("\n");
+            if (group.members().isEmpty()) {
+                continue;
             }
-            text.append("\n");
+            hasMembers = true;
+            text.append("\n\n").append(Html.bold(group.title()));
+            for (TeamMember member : group.members()) {
+                text.append(member.links().isEmpty() ? "\n" : "\n\n")
+                    .append(Html.line(Emoji.PLAYER, member.nickname()));
+                for (Link link : member.links()) {
+                    text.append("\n").append(GuideLinks.format(link.title(), link.url()));
+                }
+            }
         }
-        text.append(footer());
-        return Reply.of(text.toString().strip());
-    }
-
-    private static String links(List<Link> links) {
-        StringJoiner joiner = new StringJoiner(" · ");
-        for (Link link : links) {
-            joiner.add(Html.link(link.title(), link.url()));
+        if (!hasMembers) {
+            text.append("\n\n").append(Html.italic("Список пока пуст."));
         }
-        return joiner.toString();
+        String support = footer();
+        if (!support.isEmpty()) {
+            text.append("\n\n").append(support);
+        }
+        return Reply.of(text.toString());
     }
 }

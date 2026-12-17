@@ -32,13 +32,15 @@ public class StartCommand implements Command {
     }
 
     @Override
-    public Reply execute(CommandContext context){
+    public Reply execute(CommandContext context) {
         String text = Html.title(Emoji.WAVE, "ДОБРО ПОЖАЛОВАТЬ НА FREEDOM!") + "\n\n"
-            + "Я бот сервера — со мной вы не пропустите главное:\n\n"
-            + Emoji.COMPASS.html() + " • Путеводитель: администрация, ивенторы, медиа и чаты\n"
-            + Emoji.BELL.html() + " • Новости по подписке: ивенты, розыгрыши, важное\n"
-            + Emoji.SHIELD.html() + " • Защита игрового аккаунта через Telegram (скоро)\n\n"
-            + "Выберите кнопку ниже или смотрите все команды — /help";
+            + "Я помощник Minecraft-сервера " + Html.bold("FREEDOM") + "!\n\n"
+            + Html.line(Emoji.COMPASS, "Изучайте расы, кланы и команду сервера.") + "\n"
+            + Html.line(Emoji.SHIELD, "Защитите свой игровой аккаунт через Telegram.") + "\n"
+            + Html.line(Emoji.BELL, "Получайте важные новости, анонсы ивентов и розыгрышей.") + "\n\n"
+            + Html.line(Emoji.BOOK, "Все доступные команды — /help") + "\n\n"
+            + Html.italic("Выберите интересующий вас раздел ниже.");
+
         return new Reply(text, menu.build().keyboard());
     }
 }

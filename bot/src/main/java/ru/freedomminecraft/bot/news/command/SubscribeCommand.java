@@ -37,6 +37,11 @@ public class SubscribeCommand implements Command {
 
     @Override
     public Optional<String> button() {
-        return Optional.of(Emoji.BELL.plain() + " Подписки");
+        return Optional.of("Подписки");
+    }
+
+    @Override
+    public Optional<Emoji> buttonEmoji() {
+        return Optional.of(Emoji.BELL);
     }
 }

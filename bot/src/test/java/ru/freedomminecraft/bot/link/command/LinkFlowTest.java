@@ -61,7 +61,7 @@ class LinkFlowTest {
     }
 
     private String typeLink() {
-        command.execute(TestContext.of(""));
+        command.execute(new CommandContext(USER, USER, ""));
         return ((WaitingForCode) dialogs.current(USER).orElseThrow()).code().value();
     }
 
@@ -83,7 +83,7 @@ class LinkFlowTest {
 
         assertEquals(STEVE, links.findByUser(USER).orElseThrow().playerId());
         assertTrue(dialogs.current(USER).isEmpty());
-        Reply again = command.execute(TestContext.of(""));
+        Reply again = command.execute(new CommandContext(USER, USER, ""));
         assertEquals(LinkCommand.alreadyLinked("Steve"), again.text());
     }
 

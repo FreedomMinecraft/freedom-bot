@@ -16,6 +16,7 @@ import ru.freedomminecraft.bot.ui.callback.CallbackResult;
 import ru.freedomminecraft.bot.ui.reply.InlineButton;
 import ru.freedomminecraft.bot.ui.reply.InlineKeyboard;
 import ru.freedomminecraft.bot.ui.reply.Reply;
+import ru.freedomminecraft.bot.ui.format.Emoji;
 
 public final class ReplyConverter {
 
@@ -57,6 +58,7 @@ public final class ReplyConverter {
                 telegramRow.add(InlineKeyboardButton.builder()
                     .text(button.text())
                     .callbackData(button.callbackData())
+                    .iconCustomEmojiId(button.emoji().map(Emoji::id).orElse(null))
                     .build());
             }
             rows.add(telegramRow);

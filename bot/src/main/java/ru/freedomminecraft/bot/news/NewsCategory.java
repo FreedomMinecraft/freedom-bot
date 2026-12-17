@@ -8,15 +8,21 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public enum NewsCategory {
-    IMPORTANT("#важное"),
-    EVENT("#ивент"),
-    GIVEAWAY("#розыгрыш");
+    IMPORTANT("#важное", "Важное"),
+    EVENT("#ивент", "Ивенты"),
+    GIVEAWAY("#розыгрыш", "Розыгрыши");
 
     private static final Pattern HASHTAG = Pattern.compile("#[\\p{L}\\p{N}_]+");
     private final String hashtag;
+    private final String displayName;
 
-    NewsCategory(String hashtag){
+    NewsCategory(String hashtag, String displayName) {
         this.hashtag = hashtag;
+        this.displayName = displayName;
+    }
+
+    public String displayName() {
+        return displayName;
     }
 
     public String hashtag(){

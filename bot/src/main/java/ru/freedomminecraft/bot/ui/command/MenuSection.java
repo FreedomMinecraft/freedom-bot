@@ -22,8 +22,12 @@ public enum MenuSection {
         return Html.title(emoji, name.toUpperCase());
     }
 
-    public String button(){
-        return emoji.plain() + " " + name;
+    public String button() {
+        return name;
+    }
+
+    public Emoji emoji() {
+        return emoji;
     }
 
     public static Optional<MenuSection> find(String name){

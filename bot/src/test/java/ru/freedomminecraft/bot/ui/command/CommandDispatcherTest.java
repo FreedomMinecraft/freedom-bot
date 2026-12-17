@@ -4,13 +4,17 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import ru.freedomminecraft.bot.ui.command.basic.PingCommand;
-import ru.freedomminecraft.bot.ui.reply.Reply;
-import ru.freedomminecraft.bot.ui.dialog.DialogSessions;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import ru.freedomminecraft.bot.ui.command.basic.PingCommand;
+import ru.freedomminecraft.bot.ui.dialog.DialogSessions;
+import ru.freedomminecraft.bot.ui.format.Emoji;
+import ru.freedomminecraft.bot.ui.format.Html;
+import ru.freedomminecraft.bot.ui.reply.Reply;
+
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class CommandDispatcherTest {
     private CommandDispatcher dispatcher;
@@ -80,7 +84,10 @@ public class CommandDispatcherTest {
 
     @Test
     void executesKnownCommand(){
-        assertEquals(Optional.of(Reply.of("pong")), dispatcher.dispatch(TestContext.CHAT_ID, TestContext.USER_ID, "/ping"));
+        assertEquals(
+            Optional.of(new PingCommand().execute(TestContext.of(""))),
+            dispatcher.dispatch(TestContext.CHAT_ID, TestContext.USER_ID, "/ping")
+        );
     }
 
     @Test
@@ -97,7 +104,9 @@ public class CommandDispatcherTest {
     void repliesToUnknownCommand() {
         String answer = dispatcher.dispatch(TestContext.CHAT_ID, TestContext.USER_ID, "/ogogo").orElseThrow().text();
 
-        assertTrue(answer.contains("Не знаю команду /ogogo"));
+        assertTrue(answer.startsWith(Html.title(Emoji.THINKING, "КОМАНДА НЕ НАЙДЕНА")));
+        assertTrue(answer.contains("<b>/ogogo</b>"));
+        assertTrue(answer.contains("/menu"));
         assertTrue(answer.contains("/help"));
     }
 
@@ -105,7 +114,7 @@ public class CommandDispatcherTest {
     void escapesUnknownCommandName() {
         String answer = dispatcher.dispatch(TestContext.CHAT_ID, TestContext.USER_ID, "/<b>").orElseThrow().text();
 
-        assertTrue(answer.contains("Не знаю команду /&lt;b&gt;"));
+        assertTrue(answer.contains("<b>/&lt;b&gt;</b>"));
     }
 
     @Test
@@ -122,13 +131,18 @@ public class CommandDispatcherTest {
     void repliesWithErrorWhenCommandFails() {
         String answer = dispatcher.dispatch(TestContext.CHAT_ID, TestContext.USER_ID, "/broken").orElseThrow().text();
 
-        assertTrue(answer.contains("Не получилось выполнить /broken"));
+        assertTrue(answer.startsWith(Html.title(Emoji.TOOLS, "ОШИБКА ВЫПОЛНЕНИЯ КОМАНДЫ")));
+        assertTrue(answer.contains("<b>/broken</b>"));
+        assertFalse(answer.contains("команда сломалась"));
     }
 
     @Test
     void worksAfterBrokenCommand(){
         dispatcher.dispatch(TestContext.CHAT_ID, TestContext.USER_ID, "/broken");
-        assertEquals(Optional.of(Reply.of("pong")), dispatcher.dispatch(TestContext.CHAT_ID, TestContext.USER_ID, "/ping"));
+        assertEquals(
+            Optional.of(new PingCommand().execute(TestContext.of(""))),
+            dispatcher.dispatch(TestContext.CHAT_ID, TestContext.USER_ID, "/ping")
+        );
     }
 
     @Test
@@ -142,7 +156,10 @@ public class CommandDispatcherTest {
     void commandsWorkDuringDialog() {
         dialogs.moveTo(TestContext.USER_ID, context -> Reply.of("шаг"));
 
-        assertEquals(Optional.of(Reply.of("pong")), dispatcher.dispatch(TestContext.CHAT_ID, TestContext.USER_ID, "/ping"));
+        assertEquals(
+            Optional.of(new PingCommand().execute(TestContext.of(""))),
+            dispatcher.dispatch(TestContext.CHAT_ID, TestContext.USER_ID, "/ping")
+        );
         assertTrue(dialogs.current(TestContext.USER_ID).isPresent());
     }
 
@@ -154,6 +171,18 @@ public class CommandDispatcherTest {
 
         String answer = dispatcher.dispatch(TestContext.CHAT_ID, TestContext.USER_ID, "привет").orElseThrow().text();
 
+        assertTrue(answer.startsWith(Html.title(Emoji.TOOLS, "ОШИБКА В ДИАЛОГЕ")));
         assertTrue(answer.contains("/cancel"));
+        assertFalse(answer.contains("шаг сломался"));
+        assertTrue(dialogs.current(TestContext.USER_ID).isPresent());
+    }
+    @Test
+    void longCommandIsShortenedWithoutSplittingEmoji() {
+        String name = "a".repeat(63) + "🎮" + "b".repeat(4000);
+        String answer = dispatcher.dispatch(1, 1, "/" + name).orElseThrow().text();
+
+        assertTrue(answer.contains("🎮…</b>"));
+        assertTrue(answer.length() < 1000);
+        assertTrue(answer.contains("/help"));
     }
 }

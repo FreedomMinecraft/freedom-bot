@@ -4,6 +4,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import ru.freedomminecraft.bot.ui.command.CommandRegistry;
 import ru.freedomminecraft.bot.ui.command.TestContext;
+import ru.freedomminecraft.bot.ui.format.Emoji;
 import ru.freedomminecraft.bot.ui.command.basic.HelpCommand;
 import ru.freedomminecraft.bot.ui.format.Html;
 import ru.freedomminecraft.bot.guide.serverinfo.Link;
@@ -35,7 +36,8 @@ public class AdminsCommandTest {
     void endsWithSupportLinks(){
         String answer = admins.execute(TestContext.of("")).text();
 
-        assertTrue(answer.contains("Нужна помощь?"));
+        assertTrue(answer.contains(Emoji.SOS.html() + " <b>Нужна помощь?</b>"));
+        assertTrue(answer.contains(Emoji.TELEGRAM.html()));
         assertTrue(answer.endsWith(Html.link("Бот поддержки", "https://t.me/test_bot")));
     }
 

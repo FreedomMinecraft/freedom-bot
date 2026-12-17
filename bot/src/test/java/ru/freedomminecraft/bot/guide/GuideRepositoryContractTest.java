@@ -6,6 +6,8 @@ import java.util.UUID;
 
 import ru.freedomminecraft.bot.ui.command.CommandContext;
 import ru.freedomminecraft.bot.guide.command.ClanDescriptionCommand;
+import ru.freedomminecraft.bot.guide.command.ClanCommand;
+import ru.freedomminecraft.bot.ui.dialog.DialogSessions;
 import ru.freedomminecraft.bot.link.account.AccountLink;
 import ru.freedomminecraft.bot.link.account.InMemoryLinkRepository;
 import ru.freedomminecraft.common.api.guide.ClanSnapshotRequest.ClanInfo;
@@ -64,7 +66,8 @@ public abstract class GuideRepositoryContractTest {
     }
 
     private String edit(String text) {
-        return new ClanDescriptionCommand(links, repository)
+        var cards = new ClanCommand(new GuideSync(repository).clans(), links);
+        return new ClanDescriptionCommand(links, repository, new DialogSessions(), cards)
             .execute(new CommandContext(123, 42, text)).text();
     }
 

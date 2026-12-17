@@ -7,6 +7,8 @@ import java.time.ZoneOffset;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import ru.freedomminecraft.bot.privacy.ConsentRepository;
+import ru.freedomminecraft.bot.privacy.InMemoryConsentRepository;
 import ru.freedomminecraft.bot.ui.callback.CallbackContext;
 import ru.freedomminecraft.bot.ui.callback.CallbackDispatcher;
 import ru.freedomminecraft.bot.ui.callback.CallbackResult;
@@ -14,8 +16,8 @@ import ru.freedomminecraft.bot.ui.command.CommandRegistry;
 import ru.freedomminecraft.bot.ui.command.MenuSection;
 import ru.freedomminecraft.bot.ui.command.TestContext;
 import ru.freedomminecraft.bot.ui.command.basic.HelpCommand;
-import ru.freedomminecraft.bot.privacy.ConsentRepository;
-import ru.freedomminecraft.bot.privacy.InMemoryConsentRepository;
+import ru.freedomminecraft.bot.ui.format.Emoji;
+import ru.freedomminecraft.bot.ui.menu.MainMenu;
 import ru.freedomminecraft.bot.ui.reply.InlineButton;
 import ru.freedomminecraft.bot.ui.reply.Reply;
 
@@ -58,7 +60,7 @@ public class ConsentCommandTest {
     void offerListsStoredData() {
         String text = ConsentCommand.offer().text();
 
-        assertTrue(text.contains("Telegram id"));
+        assertTrue(text.contains("Telegram ID"));
         assertTrue(text.contains("UUID"));
     }
 
@@ -68,6 +70,9 @@ public class ConsentCommandTest {
 
         assertTrue(consents.hasConsent(USER));
         assertEquals(ConsentCommand.GIVEN, result.update().orElseThrow().text());
+        var rows = result.update().orElseThrow().keyboard().orElseThrow().rows();
+        assertEquals("bind:start", rows.getFirst().getFirst().callbackData());
+        assertEquals("menu:section.ACCOUNT", rows.getLast().getFirst().callbackData());
     }
 
     @Test
@@ -114,5 +119,26 @@ public class ConsentCommandTest {
         String help = registry.find("help").get().execute(TestContext.of("")).text();
 
         assertTrue(help.contains("/consent — Согласие на обработку данных"));
+    }
+
+    @Test
+    void consentOfferHasPremiumButtonAndFormatting() {
+        Reply reply = ConsentCommand.offer();
+        var button = reply.keyboard().orElseThrow().rows().getFirst().getFirst();
+
+        assertEquals(Emoji.CHECK, button.emoji().orElseThrow());
+        assertEquals("Дать согласие", button.text());
+        assertTrue(reply.text().contains(Emoji.SHIELD.html()));
+        assertTrue(reply.text().contains("<blockquote>"));
+        assertTrue(reply.text().contains("/deletedata"));
+    }
+    @Test
+    void openingConsentFromMenuHasOneBackButton() {
+        CommandRegistry registry = new CommandRegistry();
+        registry.register(command);
+        MainMenu menu = new MainMenu(registry);
+        Reply reply = menu.handle(new CallbackContext(USER, USER, 300, "consent")).update().orElseThrow();
+        assertEquals(2, reply.keyboard().orElseThrow().rows().size());
+        assertEquals(ConsentCommand.offer(), reply);
     }
 }
