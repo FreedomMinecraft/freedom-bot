@@ -5,7 +5,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import ru.freedomminecraft.bot.ui.command.basic.PingCommand;
+import ru.freedomminecraft.bot.ui.command.basic.AuthorCommand;
 import ru.freedomminecraft.bot.ui.dialog.DialogSessions;
 import ru.freedomminecraft.bot.ui.format.Emoji;
 import ru.freedomminecraft.bot.ui.format.Html;
@@ -74,7 +74,7 @@ public class CommandDispatcherTest {
     @BeforeEach
     void setUp() {
         CommandRegistry registry = new CommandRegistry();
-        registry.register(new PingCommand());
+        registry.register(new AuthorCommand());
         registry.register(new EchoCommand());
         registry.register(new BrokenCommand());
         registry.register(new WhoAmICommand());
@@ -85,8 +85,8 @@ public class CommandDispatcherTest {
     @Test
     void executesKnownCommand(){
         assertEquals(
-            Optional.of(new PingCommand().execute(TestContext.of(""))),
-            dispatcher.dispatch(TestContext.CHAT_ID, TestContext.USER_ID, "/ping")
+            Optional.of(new AuthorCommand().execute(TestContext.of(""))),
+            dispatcher.dispatch(TestContext.CHAT_ID, TestContext.USER_ID, "/author")
         );
     }
 
@@ -140,8 +140,8 @@ public class CommandDispatcherTest {
     void worksAfterBrokenCommand(){
         dispatcher.dispatch(TestContext.CHAT_ID, TestContext.USER_ID, "/broken");
         assertEquals(
-            Optional.of(new PingCommand().execute(TestContext.of(""))),
-            dispatcher.dispatch(TestContext.CHAT_ID, TestContext.USER_ID, "/ping")
+            Optional.of(new AuthorCommand().execute(TestContext.of(""))),
+            dispatcher.dispatch(TestContext.CHAT_ID, TestContext.USER_ID, "/author")
         );
     }
 
@@ -157,8 +157,8 @@ public class CommandDispatcherTest {
         dialogs.moveTo(TestContext.USER_ID, context -> Reply.of("шаг"));
 
         assertEquals(
-            Optional.of(new PingCommand().execute(TestContext.of(""))),
-            dispatcher.dispatch(TestContext.CHAT_ID, TestContext.USER_ID, "/ping")
+            Optional.of(new AuthorCommand().execute(TestContext.of(""))),
+            dispatcher.dispatch(TestContext.CHAT_ID, TestContext.USER_ID, "/author")
         );
         assertTrue(dialogs.current(TestContext.USER_ID).isPresent());
     }

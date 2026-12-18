@@ -16,10 +16,8 @@ public class AuthorCommand implements Command {
     @Override
     public Reply execute(CommandContext context) {
         String text = Html.title(Emoji.STAR, "АВТОРЫ БОТА") + "\n\n"
-            + Html.subtitle(Emoji.PLAYER, "Рещиков Андрей") + "\n"
-            + Html.line(Emoji.TELEGRAM, "@yuknowni") + "\n\n"
-            + Html.subtitle(Emoji.PLAYER, "Потапов Вадим") + "\n"
-            + Html.line(Emoji.TELEGRAM, "@ivyxide");
+            + Html.subtitle(Emoji.PLAYER, "a_yukio") + "\n"
+            + Html.subtitle(Emoji.PLAYER, "ivyxide");
 
         return Reply.of(text);
     }
