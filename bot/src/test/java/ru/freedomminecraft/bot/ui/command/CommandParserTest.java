@@ -14,7 +14,7 @@ public class CommandParserTest {
 
     @Test
     void parsesCommandWithoutArgument() {
-        assertEquals(Optional.of(new ParsedCommand("ping", "")), parser.parse("/ping"));
+        assertEquals(Optional.of(new ParsedCommand("menu", "")), parser.parse("/menu"));
     }
 
     @Test
@@ -39,7 +39,7 @@ public class CommandParserTest {
 
     @Test
     void ignoresCase() {
-        assertEquals(Optional.of(new ParsedCommand("ping", "")), parser.parse("/PING"));
+        assertEquals(Optional.of(new ParsedCommand("menu", "")), parser.parse("/MENU"));
     }
 
     @Test
@@ -59,6 +59,6 @@ public class CommandParserTest {
 
     @Test
     void normalizeCommandName() {
-        assertEquals("ping", CommandParser.normalizeName(" /PING@FreedomBot "));
+        assertEquals("menu", CommandParser.normalizeName(" /MENU@FreedomBot "));
     }
 }

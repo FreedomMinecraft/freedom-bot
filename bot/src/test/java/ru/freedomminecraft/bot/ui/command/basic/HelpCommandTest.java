@@ -32,36 +32,36 @@ public class HelpCommandTest {
 
     @Test
     void newCommandAppearsInHelpAutomatically(){
-        registry.register(new PingCommand());
+        registry.register(new AuthorCommand());
 
         String answer = help.execute(TestContext.of("")).text();
 
-        assertTrue(answer.contains("/ping"));
-        assertTrue(answer.contains("Проверить, что бот на связи"));
+        assertTrue(answer.contains("/author"));
+        assertTrue(answer.contains("Информация об авторах бота"));
     }
 
     @Test
     void nullArgumentWorksLikeEmpty(){
-        registry.register(new PingCommand());
+        registry.register(new AuthorCommand());
 
         assertEquals(help.execute(TestContext.of("")).text(), help.execute(TestContext.of(null)).text());
     }
 
     @Test
     void showsHelpForOneCommand(){
-        registry.register(new PingCommand());
+        registry.register(new AuthorCommand());
 
-        String answer = help.execute(TestContext.of("ping")).text();
+        String answer = help.execute(TestContext.of("author")).text();
 
         assertTrue(answer.contains("СПРАВКА ПО КОМАНДЕ"));
-        assertTrue(answer.contains("/ping — Проверить, что бот на связи"));
+        assertTrue(answer.contains("/author — Информация об авторах бота"));
     }
 
     @Test
     void ignoresSpacesAroundCommandName(){
-        registry.register(new PingCommand());
+        registry.register(new AuthorCommand());
 
-        assertEquals(help.execute(TestContext.of("ping")).text(), help.execute(TestContext.of(" ping ")).text());
+        assertEquals(help.execute(TestContext.of("author")).text(), help.execute(TestContext.of(" author ")).text());
     }
 
     @Test
@@ -73,16 +73,16 @@ public class HelpCommandTest {
 
     @Test
     void acceptsCommandNameWithSlash() {
-        registry.register(new PingCommand());
+        registry.register(new AuthorCommand());
 
-        assertEquals(help.execute(TestContext.of("ping")).text(), help.execute(TestContext.of("/ping")).text());
+        assertEquals(help.execute(TestContext.of("author")).text(), help.execute(TestContext.of("/author")).text());
     }
 
     @Test
     void ignoresCaseOfCommandName() {
-        registry.register(new PingCommand());
+        registry.register(new AuthorCommand());
 
-        assertEquals(help.execute(TestContext.of("ping")).text(), help.execute(TestContext.of("PING")).text());
+        assertEquals(help.execute(TestContext.of("author")).text(), help.execute(TestContext.of("AUTHOR")).text());
     }
 
     @Test
@@ -94,21 +94,21 @@ public class HelpCommandTest {
 
     @Test
     void separatesGroupsWithEmptyLine() {
-        registry.register(new PingCommand());
+        registry.register(new AuthorCommand());
 
         String answer = help.execute(TestContext.of("")).text();
 
-        assertTrue(answer.contains("\n\n/ping"));
+        assertTrue(answer.contains("\n\n/author"));
     }
 
     @Test
     void groupsGoInFixedOrderNotInRegistrationOrder() {
-        registry.register(new PingCommand());
+        registry.register(new AuthorCommand());
         registry.register(new StartCommand(new MainMenu(registry)));
 
         String answer = help.execute(TestContext.of("")).text();
 
-        assertTrue(answer.indexOf("/start") < answer.indexOf("/ping"));
+        assertTrue(answer.indexOf("/start") < answer.indexOf("/author"));
     }
 
     @Test
@@ -120,7 +120,7 @@ public class HelpCommandTest {
 
     @Test
     void commandWithoutGroupGoesToOther() {
-        Assertions.assertEquals(CommandGroup.OTHER, new PingCommand().group());
+        Assertions.assertEquals(CommandGroup.OTHER, new AuthorCommand().group());
     }
 
     @Test
@@ -132,7 +132,7 @@ public class HelpCommandTest {
 
     @Test
     void showsGroupTitles() {
-        registry.register(new PingCommand());
+        registry.register(new AuthorCommand());
 
         String answer = help.execute(TestContext.of("")).text();
 

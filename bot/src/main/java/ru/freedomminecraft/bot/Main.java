@@ -139,7 +139,6 @@ public class Main {
         registry.register(clans);
         registry.register(clan);
         registry.register(clanDescription);
-        registry.register(new PingCommand());
         registry.register(new AuthorCommand());
 
         CommandDispatcher dispatcher = new CommandDispatcher(new CommandParser(), registry, dialogs);

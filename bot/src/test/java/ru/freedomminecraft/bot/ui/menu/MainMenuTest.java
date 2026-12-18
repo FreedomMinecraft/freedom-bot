@@ -14,7 +14,7 @@ import ru.freedomminecraft.bot.ui.command.Command;
 import ru.freedomminecraft.bot.ui.command.CommandContext;
 import ru.freedomminecraft.bot.ui.command.CommandRegistry;
 import ru.freedomminecraft.bot.ui.command.MenuSection;
-import ru.freedomminecraft.bot.ui.command.basic.PingCommand;
+import ru.freedomminecraft.bot.ui.command.basic.AuthorCommand;
 import ru.freedomminecraft.bot.news.command.SubscribeCommand;
 import ru.freedomminecraft.bot.news.NewsCategory;
 import ru.freedomminecraft.bot.ui.reply.InlineButton;
@@ -104,7 +104,7 @@ public class MainMenuTest {
 
     @Test
     void commandWithoutButtonIsNotInMenu() {
-        registry.register(new PingCommand());
+        registry.register(new AuthorCommand());
         registry.register(commandWithButton("fly", "Полететь"));
 
         assertEquals(1, buttons().size());
@@ -123,7 +123,7 @@ public class MainMenuTest {
 
     @Test
     void menuWithoutButtonsPointsToHelp() {
-        registry.register(new PingCommand());
+        registry.register(new AuthorCommand());
 
         Reply reply = menu.build();
 
@@ -166,9 +166,9 @@ public class MainMenuTest {
 
     @Test
     void commandWithoutButtonCannotBePressed() {
-        registry.register(new PingCommand());
+        registry.register(new AuthorCommand());
 
-        CallbackResult result = press("ping");
+        CallbackResult result = press("author");
 
         assertEquals(MainMenu.OUTDATED, result.notice().orElseThrow());
     }

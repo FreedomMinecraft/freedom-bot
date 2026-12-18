@@ -5,6 +5,6 @@ public enum CommandGroup {
     BASIC,
     /** /admins, /eventors, /media, /chats */
     GUIDE,
-    /** /ping, /author */
+    /** /author */
     OTHER
 }

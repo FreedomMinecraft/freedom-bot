@@ -6,7 +6,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import ru.freedomminecraft.bot.ui.command.Command;
 import ru.freedomminecraft.bot.ui.command.CommandRegistry;
-import ru.freedomminecraft.bot.ui.command.basic.PingCommand;
+import ru.freedomminecraft.bot.ui.command.basic.AuthorCommand;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -19,13 +19,13 @@ public class CommandRegistryTest {
 
     @Test
     void findsRegisteredCommandByName() {
-        PingCommand ping = new PingCommand();
-        registry.register(ping);
+        AuthorCommand author = new AuthorCommand();
+        registry.register(author);
 
-        Optional<Command> found = registry.find("ping");
+        Optional<Command> found = registry.find("author");
 
         assertTrue(found.isPresent());
-        assertSame(ping, found.get());
+        assertSame(author, found.get());
     }
 
     @Test
@@ -35,18 +35,18 @@ public class CommandRegistryTest {
 
     @Test
     void rejectDuplicateName() {
-        registry.register(new PingCommand());
+        registry.register(new AuthorCommand());
 
-        assertThrows(IllegalArgumentException.class, () -> registry.register(new PingCommand()));
+        assertThrows(IllegalArgumentException.class, () -> registry.register(new AuthorCommand()));
     }
 
     @Test
     void allReturnsRegisterCommands() {
-        registry.register(new PingCommand());
+        registry.register(new AuthorCommand());
 
         List<Command> all = registry.all();
 
         assertEquals(1, all.size());
-        assertEquals("ping", all.get(0).name());
+        assertEquals("author", all.get(0).name());
     }
 }

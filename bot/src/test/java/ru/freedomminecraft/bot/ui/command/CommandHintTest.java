@@ -10,7 +10,7 @@ import ru.freedomminecraft.bot.ui.command.CommandContext;
 import ru.freedomminecraft.bot.ui.command.CommandHint;
 import ru.freedomminecraft.bot.ui.command.CommandRegistry;
 import ru.freedomminecraft.bot.ui.command.basic.HelpCommand;
-import ru.freedomminecraft.bot.ui.command.basic.PingCommand;
+import ru.freedomminecraft.bot.ui.command.basic.AuthorCommand;
 import ru.freedomminecraft.bot.ui.reply.Reply;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -46,14 +46,14 @@ public class CommandHintTest {
     @Test
     void hintsComeFromRegistryInOrder() {
         registry.register(new HelpCommand(registry));
-        registry.register(new PingCommand());
+        registry.register(new AuthorCommand());
 
         List<CommandHint> hints = CommandHint.from(registry);
 
         assertEquals(2, hints.size());
         assertEquals("help", hints.get(0).command());
-        assertEquals("ping", hints.get(1).command());
-        assertEquals(new PingCommand().description(), hints.get(1).description());
+        assertEquals("author", hints.get(1).command());
+        assertEquals(new AuthorCommand().description(), hints.get(1).description());
     }
 
     @Test
